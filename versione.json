@@ -1,16 +1,16 @@
 {
   "app": {
-    "versione": "1.2.10",
+    "versione": "1.2.11",
     "data": "2026-12-01",
-    "note": "Consulta il documento (finestra mobile) accanto a «Leggi» e nell'elenco dei documenti del fascicolo; nel nuovo adempimento puoi scegliere lo strumento di calcolo (termini, giorni lavorativi, prescrizione, CTU).",
+    "note": "Aggiornamento automatico con avanzamento visibile (download, verifica, installazione), registro dei passaggi e avvisi chiari se qualcosa si ferma.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.10.10",
+    "versione": "0.10.11",
     "data": "2026-12-01",
-    "note": "Consulta il documento (finestra mobile) accanto a «Leggi» e nell'elenco dei documenti del fascicolo; nel nuovo adempimento puoi scegliere lo strumento di calcolo (termini, giorni lavorativi, prescrizione, CTU).",
+    "note": "Aggiornamento automatico con avanzamento visibile (download, verifica, installazione), registro dei passaggi e avvisi chiari se qualcosa si ferma.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "956373c86716e1355c6f7b8c7153536f32fc6ccc57cae92a60d624210b9a0819"
+    "sha256": "0bb1324a0e88026c3578a8f2cf4fdb5385179b797c2cb13e0b8efda74b0c618f"
   },
   "apk": {
     "versionCode": 130,
