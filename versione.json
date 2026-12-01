@@ -1,14 +1,14 @@
 {
   "app": {
-    "versione": "1.2.5",
+    "versione": "1.2.6",
     "data": "2026-12-01",
-    "note": "Licenza: la licenza d'uso interno non scade mai; nuovo pulsante «Carica da file» per attivare una licenza ricevuta per email.",
+    "note": "Nuova scheda Adempimenti per attività senza fascicolo (notifiche, depositi, comunicazioni urgenti) con calendario e promemoria; lettura degli atti corretta nella compilazione del nuovo fascicolo.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.10.5",
+    "versione": "0.10.6",
     "data": "2026-12-01",
-    "note": "Licenza: la licenza d'uso interno non scade mai; nuovo pulsante «Carica da file» per attivare una licenza ricevuta per email.",
+    "note": "Nuova scheda Adempimenti per attività senza fascicolo (notifiche, depositi, comunicazioni urgenti) con calendario e promemoria; lettura degli atti corretta nella compilazione del nuovo fascicolo.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "apk": {
