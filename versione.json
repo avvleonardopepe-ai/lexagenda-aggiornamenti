@@ -1,14 +1,14 @@
 {
   "app": {
-    "versione": "1.2.4",
+    "versione": "1.2.5",
     "data": "2026-12-01",
-    "note": "Mediazioni e negoziazioni: nuovo menu «Importa» (da documento, da Excel/CSV/PDF) come per i fascicoli. Fascicoli cancellati nascosti, archivio in scheda dedicata.",
+    "note": "Licenza: la licenza d'uso interno non scade mai; nuovo pulsante «Carica da file» per attivare una licenza ricevuta per email.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.10.4",
+    "versione": "0.10.5",
     "data": "2026-12-01",
-    "note": "Mediazioni e negoziazioni: nuovo menu «Importa» (da documento, da Excel/CSV/PDF) come per i fascicoli. Fascicoli cancellati nascosti, archivio in scheda dedicata.",
+    "note": "Licenza: la licenza d'uso interno non scade mai; nuovo pulsante «Carica da file» per attivare una licenza ricevuta per email.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "apk": {
