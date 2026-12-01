@@ -1,16 +1,16 @@
 {
   "app": {
-    "versione": "1.2.7",
+    "versione": "1.2.8",
     "data": "2026-12-01",
-    "note": "Scheda Adempimenti anche nell'app Android; aggiornamento automatico: avviso a ogni apertura e pulsante «Installa e riavvia» (il programma si aggiorna e si riapre da solo).",
+    "note": "Il file dei dati per il telefono si aggiorna sempre da solo (anche dopo la riapertura del programma): le cancellazioni e le modifiche arrivano sull'app Android. Se non riesce, compare un avviso.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.10.7",
+    "versione": "0.10.8",
     "data": "2026-12-01",
-    "note": "Scheda Adempimenti anche nell'app Android; aggiornamento automatico: avviso a ogni apertura e pulsante «Installa e riavvia» (il programma si aggiorna e si riapre da solo).",
+    "note": "Il file dei dati per il telefono si aggiorna sempre da solo (anche dopo la riapertura del programma): le cancellazioni e le modifiche arrivano sull'app Android. Se non riesce, compare un avviso.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "29686e3cfbb1c2d787f9737042c5a237401a11bd98b8c2517f289bbfb73ccb7d"
+    "sha256": "f3a4fdb1518864b87a7357e25f09bed2b72ee43c88cc1879acd2959795429a08"
   },
   "apk": {
     "versionCode": 130,
