@@ -1,14 +1,14 @@
 {
   "app": {
-    "versione": "1.2.2",
+    "versione": "1.2.3",
     "data": "2026-12-01",
-    "note": "Calendario: nell'elenco del giorno compare solo la scadenza, ordinata, con il pulsante «Apri nel fascicolo».",
+    "note": "Fascicoli: quelli cancellati non compaiono più (nemmeno ripristinando un vecchio salvataggio); gli archiviati stanno nella scheda «Archivio», sempre consultabile. Calendario più ordinato.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.10.2",
+    "versione": "0.10.3",
     "data": "2026-12-01",
-    "note": "Calendario: nell'elenco del giorno compare solo la scadenza, ordinata, con il pulsante «Apri nel fascicolo».",
+    "note": "Fascicoli: quelli cancellati non compaiono più (nemmeno ripristinando un vecchio salvataggio); gli archiviati stanno nella scheda «Archivio», sempre consultabile. Calendario più ordinato.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "apk": {
