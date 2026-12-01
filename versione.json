@@ -3,13 +3,13 @@
     "versione": "1.2.0",
     "data": "2026-12-01",
     "note": "Strumenti PDF e immagini, importazione da Excel, CSV e PDF, periodo nell'esportazione delle scadenze, codice fiscale con dati anagrafici.",
-    "url": ""
+    "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
     "versione": "0.6.0",
     "data": "2026-11-28",
     "note": "Calendario del PdA in automatico, Google Calendar e CalDAV.",
-    "url": ""
+    "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "apk": {
     "versionCode": 119,
