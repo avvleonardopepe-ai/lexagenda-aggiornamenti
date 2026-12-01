@@ -1,14 +1,14 @@
 {
   "app": {
-    "versione": "1.2.3",
+    "versione": "1.2.4",
     "data": "2026-12-01",
-    "note": "Fascicoli: quelli cancellati non compaiono più (nemmeno ripristinando un vecchio salvataggio); gli archiviati stanno nella scheda «Archivio», sempre consultabile. Calendario più ordinato.",
+    "note": "Mediazioni e negoziazioni: nuovo menu «Importa» (da documento, da Excel/CSV/PDF) come per i fascicoli. Fascicoli cancellati nascosti, archivio in scheda dedicata.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.10.3",
+    "versione": "0.10.4",
     "data": "2026-12-01",
-    "note": "Fascicoli: quelli cancellati non compaiono più (nemmeno ripristinando un vecchio salvataggio); gli archiviati stanno nella scheda «Archivio», sempre consultabile. Calendario più ordinato.",
+    "note": "Mediazioni e negoziazioni: nuovo menu «Importa» (da documento, da Excel/CSV/PDF) come per i fascicoli. Fascicoli cancellati nascosti, archivio in scheda dedicata.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "apk": {
