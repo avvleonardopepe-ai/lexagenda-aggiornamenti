@@ -1,16 +1,16 @@
 {
   "app": {
-    "versione": "1.2.12",
+    "versione": "1.2.13",
     "data": "2026-12-01",
-    "note": "Tolto il pulsante «Consulta documento» dalla barra in alto: la consultazione resta nei documenti del fascicolo, accanto a «Leggi» e negli Strumenti.",
+    "note": "Correzione: un adempimento inserito dentro un fascicolo resta collegato al fascicolo; solo quelli inseriti dalla scheda Adempimenti sono liberi. Tolto il pulsante «Consulta documento» dalla barra in alto.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.10.12",
+    "versione": "0.10.13",
     "data": "2026-12-01",
-    "note": "Tolto il pulsante «Consulta documento» dalla barra in alto: la consultazione resta nei documenti del fascicolo, accanto a «Leggi» e negli Strumenti.",
+    "note": "Correzione: un adempimento inserito dentro un fascicolo resta collegato al fascicolo; solo quelli inseriti dalla scheda Adempimenti sono liberi. Tolto il pulsante «Consulta documento» dalla barra in alto.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "6c3597bb939b77e64d6b4690eb5280458fa36d1532c9afc0aadb83fa02f9cf44"
+    "sha256": "cb8248017ca8f62c48279dc12388cbc21b6931aa805b21868a81a5ddd5d3c5d1"
   },
   "apk": {
     "versionCode": 130,
