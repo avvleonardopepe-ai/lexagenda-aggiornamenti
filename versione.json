@@ -1,14 +1,14 @@
 {
   "app": {
-    "versione": "1.2.0",
+    "versione": "1.2.1",
     "data": "2026-12-01",
-    "note": "Strumenti PDF e immagini, importazione da Excel, CSV e PDF, periodo nell'esportazione delle scadenze, codice fiscale con dati anagrafici.",
+    "note": "Controllo di sicurezza: il codice di collegamento non è più visibile ad altri utenti del computer, indirizzi web e file ZIP/CSV verificati, aperture esterne dell'app Android limitate.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.6.0",
-    "data": "2026-11-28",
-    "note": "Calendario del PdA in automatico, Google Calendar e CalDAV.",
+    "versione": "0.10.1",
+    "data": "2026-12-01",
+    "note": "Controllo di sicurezza: il codice di collegamento non è più visibile ad altri utenti del computer, indirizzi web e file ZIP/CSV verificati, aperture esterne dell'app Android limitate.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "apk": {
