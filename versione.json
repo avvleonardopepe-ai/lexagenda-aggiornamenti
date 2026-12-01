@@ -1,16 +1,16 @@
 {
   "app": {
-    "versione": "1.2.11",
+    "versione": "1.2.12",
     "data": "2026-12-01",
-    "note": "Aggiornamento automatico con avanzamento visibile (download, verifica, installazione), registro dei passaggi e avvisi chiari se qualcosa si ferma.",
+    "note": "Tolto il pulsante «Consulta documento» dalla barra in alto: la consultazione resta nei documenti del fascicolo, accanto a «Leggi» e negli Strumenti.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.10.11",
+    "versione": "0.10.12",
     "data": "2026-12-01",
-    "note": "Aggiornamento automatico con avanzamento visibile (download, verifica, installazione), registro dei passaggi e avvisi chiari se qualcosa si ferma.",
+    "note": "Tolto il pulsante «Consulta documento» dalla barra in alto: la consultazione resta nei documenti del fascicolo, accanto a «Leggi» e negli Strumenti.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "0bb1324a0e88026c3578a8f2cf4fdb5385179b797c2cb13e0b8efda74b0c618f"
+    "sha256": "6c3597bb939b77e64d6b4690eb5280458fa36d1532c9afc0aadb83fa02f9cf44"
   },
   "apk": {
     "versionCode": 130,
