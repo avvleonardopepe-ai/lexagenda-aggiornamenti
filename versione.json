@@ -1,14 +1,14 @@
 {
   "app": {
-    "versione": "1.2.1",
+    "versione": "1.2.2",
     "data": "2026-12-01",
-    "note": "Controllo di sicurezza: il codice di collegamento non è più visibile ad altri utenti del computer, indirizzi web e file ZIP/CSV verificati, aperture esterne dell'app Android limitate.",
+    "note": "Calendario: nell'elenco del giorno compare solo la scadenza, ordinata, con il pulsante «Apri nel fascicolo».",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.10.1",
+    "versione": "0.10.2",
     "data": "2026-12-01",
-    "note": "Controllo di sicurezza: il codice di collegamento non è più visibile ad altri utenti del computer, indirizzi web e file ZIP/CSV verificati, aperture esterne dell'app Android limitate.",
+    "note": "Calendario: nell'elenco del giorno compare solo la scadenza, ordinata, con il pulsante «Apri nel fascicolo».",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "apk": {
