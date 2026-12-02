@@ -1,8 +1,8 @@
 {
   "app": {
-    "versione": "1.2.20",
+    "versione": "1.2.21",
     "data": "2026-12-02",
-    "note": "Compilazione automatica dai documenti in tutte le maschere (evento, adempimento, atti, mediazioni, spese e fatture, anche da Word); l'atto e i documenti della cartella si aprono con LPsuite (Testo e strumenti della suite).",
+    "note": "Nuova ricerca nella scheda Posta (PEC ed email insieme); «Compila dagli atti» apre la cartella del fascicolo, altrimenti quella generale dello studio, altrimenti quella del sistema; tolto il pulsante «Consulta un documento» dagli Strumenti.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
@@ -10,13 +10,13 @@
     "data": "2026-12-02",
     "note": "Compilazione automatica dai documenti in tutte le maschere (evento, adempimento, atti, mediazioni, spese e fatture, anche da Word); l'atto e i documenti della cartella si aprono con LPsuite (Testo e strumenti della suite).",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "6da8310092a68a05f1b30597493e2dc015dfea02a3615d04aa508a499ab0944f"
+    "sha256": "13e9a40837fb260421fa7f93d367aaac359f096a0dc83fb1d57b907fc1ed029d"
   },
   "html": {
     "agenteMin": "0.10.20",
-    "versione": "1.2.20",
+    "versione": "1.2.21",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "8758d9e42e453a0a62e2ff61974215758a8b0365eb2ee2ea1125609fb7011102"
+    "sha256": "cd2df11098db88b2777929bac39f29be18e65d2ed0f4ab13bad647ec8fb89c4d"
   },
   "apk": {
     "versionCode": 141,

@@ -1898,7 +1898,7 @@ async function completaDaAtti(f) {
   try {
     if (cartellaFascOk(f)) { toast('Leggo i documenti della cartella del fascicolo…'); e = await leggiDocsFascicolo(f); }
     if (!e) {
-      const files = await sceltaFile('.pdf,.docx,.p7m,.txt', true); if (!files.length) return;
+      const files = await sceltaFileDa(f, '.pdf,.docx,.p7m,.txt', true); if (!files.length) return;
       toast('Leggo gli atti…'); e = await leggiAttiDaFile(files);
     }
     if (!e.letti) return toast('Non sono riuscito a leggere il testo degli atti' + (e.nonLetti.length ? ': ' + e.nonLetti[0] : '') + '. Se sono scansioni, inserisci i dati a mano.');
@@ -2639,6 +2639,12 @@ function rigaMsg(x) {
 }
 
 const REG_FASC = /cancelleria|tribunale|giudice di pace|corte d['’]appello|corte di cassazione|procura della repubblica|udienza|notificazione|decreto ingiuntivo|atto di citazione|ufficio giudiziario|\bR\.?\s?G\.?\s?(?:N\.?|n\.?)?\s?\d|\bpolisweb\b|\bpct\b|deposito telematico|esito controlli/i;
+const normCerca = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+function corrispondeCerca(x, q) {
+  const m = x.m, f = x.fid && fasc(x.fid);
+  const pag = normCerca([m.oggetto, m.mittente, m.testo, (m.allegati || []).map(z => z.nome).join(' '), m.casella, (st.posta.pieni[x.id] || {}).testo, f ? [f.cliente, f.controparte, f.rg, f.ufficio].join(' ') : ''].join(' \n '));
+  return q.split(' ').every(w => pag.includes(w));
+}
 function vPosta() {
   const P = st.posta;
   const head = `<div class="head"><div><div class="eyebrow">Email e PEC dello studio</div><h1>Posta</h1><p class="muted" style="margin:4px 0 0;font-size:13px">Collegamento diretto alle caselle: legge le PEC e le email in arrivo. Per aprire file .eml o .mbox già scaricati usa <button class="linkish" data-a="postatab" data-t="lexpec">LexPEC</button>.</p></div>`;
@@ -2665,7 +2671,10 @@ function vPosta() {
     ...(P.mostraAltre ? { altre: ['Altri messaggi', altre] } : {})
   };
   const filtroAtt = filtri[P.filtro] ? P.filtro : 'gestire';
-  const [, lista] = filtri[filtroAtt];
+  const qc = normCerca(P.cerca), cercando = qc.length > 0;
+  const trovati = cercando ? tuttiMsg.filter(x => corrispondeCerca(x, qc)) : [];
+  const lista = cercando ? trovati : filtri[filtroAtt][1];
+  const barraCerca = `<div class="posta-cerca" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input id="posta-cerca" type="search" autocomplete="off" spellcheck="false" placeholder="Cerca in PEC ed email: oggetto, mittente, testo, allegati, fascicolo" value="${esc(P.cerca || '')}" aria-label="Cerca nella posta" style="flex:1;min-width:240px">${cercando ? `<span class="muted" style="font-size:13px" aria-live="polite">${trovati.length} ${trovati.length === 1 ? 'risultato' : 'risultati'} in PEC ed email</span><button class="btn sm ghost" data-a="posta-cerca-azzera">Annulla ricerca</button>` : ''}</div>`;
   const segmenti = `<div class="posta-tabs"><span class="seg" role="group" aria-label="Casella">${[['pec', 'PEC', haPec], ['mail', 'Email', haMail]].filter(z => z[2]).map(([k, l]) => { const n = tuttiMsg.filter(x => (tipoMsg(x.m) === 'pec' ? 'pec' : 'mail') === k && daGestire(x)).length; return `<button data-a="posta-sez" data-s="${k}" aria-pressed="${k === sez}">${l}${n ? ` <span class="mono">${n}</span>` : ''}</button>`; }).join('')}</span></div>`;
   const statoCaselle = P.caselle.map(c => {
     const e = P.err[c.casella], d = P.dati[c.casella], agg = P.agg[c.casella];
@@ -2678,10 +2687,11 @@ function vPosta() {
     <div class="status"><span class="eyebrow">Automatico</span><span>${st.auto.aggiorna ? 'aggiorna i fascicoli dalle comunicazioni' : 'aggiornamento spento'}</span><span>·</span><span>${st.auto.crea ? 'crea i fascicoli nuovi dalle PEC con ufficio e RG' : 'creazione spenta'}</span>${st.posta.ultimoAuto ? `<span>· ultimo giro: ${esc(st.posta.ultimoAuto)}</span>` : ''}<button class="btn sm ghost" data-a="posta-auto" data-w>Impostazioni</button></div>
     <div class="status">${statoCaselle}<span>Ultimi ${st.postaOpz.giorni} giorni · controllo ogni ${st.postaOpz.ogni} minuti con la pagina aperta</span></div>
     ${P.verifica && P.verifica.every(v => v.stato === 'ok') ? `<p class="notice">${P.verifica.map(v => `${esc(v.indirizzo)}: ${v.stato === 'ok' ? 'accesso riuscito' : esc(v.errore || 'non verificata')}`).join(' · ')} <button class="linkish" data-a="posta-gestisci">Dettagli nelle impostazioni</button></p>` : ''}
-    ${segmenti}
-    <div class="tabs" role="group" aria-label="Filtra i messaggi">${Object.entries(filtri).map(([k, [l, arr]]) => `<button data-a="posta-filtro" data-f="${k}" aria-pressed="${k === filtroAtt}">${l} <span class="mono">${arr.length}</span></button>`).join('')}</div>
-    ${lista.length ? `<div class="roll">${lista.map(rigaMsg).join('')}</div>` : `<div class="empty"><p>${filtroAtt === 'gestire' ? `Nessuna comunicazione da gestire in ${sez === 'pec' ? 'PEC' : 'questa casella email'}: quelle che riguardano i fascicoli (R.G., ufficio giudiziario, comunicazioni di cancelleria) compaiono qui appena arrivano.` : 'Nessun messaggio in questa vista.'}</p></div>`}
-    ${altre.length || P.mostraAltre ? `<p class="muted" style="font-size:13px;margin:0">${P.mostraAltre ? `Stai vedendo anche i messaggi non attinenti ai fascicoli (${altre.length}).` : `${altre.length} ${altre.length === 1 ? 'messaggio non attinente ai fascicoli è nascosto' : 'messaggi non attinenti ai fascicoli sono nascosti'} (senza R.G., ufficio giudiziario o comunicazioni di cancelleria).`} <button class="linkish" data-a="posta-altre">${P.mostraAltre ? 'Nascondili' : 'Mostrali'}</button></p>` : ''}
+    ${barraCerca}
+    ${cercando ? '' : segmenti}
+    ${cercando ? '' : `<div class="tabs" role="group" aria-label="Filtra i messaggi">${Object.entries(filtri).map(([k, [l, arr]]) => `<button data-a="posta-filtro" data-f="${k}" aria-pressed="${k === filtroAtt}">${l} <span class="mono">${arr.length}</span></button>`).join('')}</div>`}
+    ${lista.length ? `<div class="roll">${lista.map(rigaMsg).join('')}</div>` : cercando ? `<div class="empty"><p>Nessun messaggio corrisponde a «${esc(P.cerca)}» nelle PEC e nelle email degli ultimi ${st.postaOpz.giorni} giorni.</p></div>` : `<div class="empty"><p>${filtroAtt === 'gestire' ? `Nessuna comunicazione da gestire in ${sez === 'pec' ? 'PEC' : 'questa casella email'}: quelle che riguardano i fascicoli (R.G., ufficio giudiziario, comunicazioni di cancelleria) compaiono qui appena arrivano.` : 'Nessun messaggio in questa vista.'}</p></div>`}
+    ${cercando ? '' : altre.length || P.mostraAltre ? `<p class="muted" style="font-size:13px;margin:0">${P.mostraAltre ? `Stai vedendo anche i messaggi non attinenti ai fascicoli (${altre.length}).` : `${altre.length} ${altre.length === 1 ? 'messaggio non attinente ai fascicoli è nascosto' : 'messaggi non attinenti ai fascicoli sono nascosti'} (senza R.G., ufficio giudiziario o comunicazioni di cancelleria).`} <button class="linkish" data-a="posta-altre">${P.mostraAltre ? 'Nascondili' : 'Mostrali'}</button></p>` : ''}
     <p class="foot">Qui compaiono solo i messaggi che possono riguardare i fascicoli. LexAgenda riconosce le comunicazioni legali (PEC degli uffici giudiziari, PEC e email con numero di ruolo e ufficio), le registra in automatico nello storico del fascicolo con lo stesso RG e, se il fascicolo non esiste, lo crea da completare. Udienze e termini proposti vanno sempre confermati: si apre il modulo con tipo e data già compilati. L'automatismo lavora mentre LexAgenda è aperta.</p>
   </div>`;
 }
@@ -2788,7 +2798,7 @@ function formFascicolo(f) {
   const esito = t => { const e = $('#ff-atti-esito'); if (e) e.textContent = t || ''; };
   esito(f.avvisoAtti);
   $('#ff-atti').addEventListener('click', async () => {
-    const files = await sceltaFile('.pdf,.docx,.p7m,.txt', true); if (!files.length) return;
+    const files = await sceltaFileDa(f, '.pdf,.docx,.p7m,.txt', true); if (!files.length) return;
     esito('Leggo gli atti…');
     try {
       const e = await leggiAttiDaFile(files);
@@ -4052,7 +4062,7 @@ function vStrumenti() {
   const rit = st.ritorno && fasc(st.ritorno.fid);
   return `<div class="stack">
     ${rit ? `<div class="torna"><button class="btn sm" data-a="torna">← Torna al fascicolo</button><span class="muted" style="font-size:14px">${esc(rit.cliente || '')} c. ${esc(rit.controparte || '—')} · RG ${esc(rit.rg || '')}</span></div>` : ''}
-    <div class="head"><div><div class="eyebrow">${rit ? 'Strumenti del fascicolo' : 'Per lo studio'}</div><h1>Strumenti</h1></div><div><button class="btn" type="button" data-a="doc-consulta">Consulta un documento…</button></div></div>
+    <div class="head"><div><div class="eyebrow">${rit ? 'Strumenti del fascicolo' : 'Per lo studio'}</div><h1>Strumenti</h1></div></div>
     ${C.adem ? `<div class="notice aggiorna" role="status"><span><b>${C.ademFid && fasc(C.ademFid) ? 'Adempimento del fascicolo ' + esc(fasc(C.ademFid).cliente || '') + ' RG ' + esc(fasc(C.ademFid).rg || '') + '.' : 'Adempimento.'}</b> Esegui il calcolo: poi premi «Salva come adempimento» e comparirà in calendario${C.ademFid ? '' : (C.fid ? ', collegato al fascicolo scelto' : '; se vuoi, scegli sopra un fascicolo a cui abbinarlo')}.</span><span class="aggiorna-az"><button class="btn sm ghost" data-a="adem-annulla">Annulla</button></span></div>` : ''}
     <div class="sheet" style="gap:10px">
       <label class="f"><span>Fascicolo di riferimento</span>${combo(`<select data-k="fid"><option value="">Nessuno: calcolo libero</option>${opz}</select>`)}</label>
@@ -4342,7 +4352,7 @@ async function azioneProv(a, el) {
   if (a === 'prov-sfissa') { st.calc.t.fissa = ''; return render(); }
   if (a === 'prov-aggiorna') { if (f) { delete st.docs[f.id]; caricaDocs(f); } return; }
   if (a === 'prov-carica') {
-    const [file] = await sceltaFile('.pdf,.p7m,application/pdf', false); if (!file) return;
+    const [file] = await sceltaFileDa(f, '.pdf,.p7m', false); if (!file) return;
     if (file.size > 40e6) return toast('File troppo grande');
     return leggiProvvedimento(file.name, new Uint8Array(await file.arrayBuffer()), true);
   }
@@ -4570,7 +4580,6 @@ async function azioneCalcolo(a, el) {
     if (!fx) return toast('Scegli il fascicolo in cui salvare');
     return formEvento(fx.id, { tipo: r.evento, data: st.calc.t.data, nota: 'Calcolo fatto negli Strumenti' });
   }
-  if (a === 'doc-consulta') return scegliDocumentoDaConsultare(f);
   if (a === 'adem-annulla') { const fa = st.calc.ademFid; st.calc.adem = false; st.calc.ademFid = ''; if (fa && fasc(fa)) { st.fid = fa; st.view = 'fascicolo'; } else st.view = 'adempimenti'; return render(); }
   if (a === 'calc-adem') {
     const voci = vociAdem(); if (!voci || !voci.length) return toast('Completa il calcolo: servono le date');
@@ -6034,6 +6043,27 @@ async function scegliDocumentoDaConsultare(f) {
     }
   }
   return daComputer();
+}
+/* scelta file che parte dalla cartella giusta: quella del fascicolo se collegata, altrimenti la cartella generale dello studio, altrimenti quella proposta dal sistema */
+async function cartellaPartenza(f) {
+  try {
+    if (f && f.id) {
+      if (FASC_DIR[f.id] && FASC_STATO[f.id] === 'ok') return FASC_DIR[f.id];
+      if (FS.stato === 'ok' && FS.handle && cartellaValida(f)) { try { return await dirDaPercorso(await baseFascicoli(), f.cartella, false); } catch (e) {} }
+    }
+    if (FS.stato === 'ok' && FS.handle) { try { return await baseFascicoli(); } catch (e) { return FS.handle; } }
+  } catch (e) {}
+  return null;
+}
+async function sceltaFileDa(f, accept, multipli) {
+  if (typeof window.showOpenFilePicker === 'function') {
+    const start = await cartellaPartenza(f), est = String(accept || '').split(',').map(x => x.trim()).filter(x => x[0] === '.');
+    try {
+      const hs = await window.showOpenFilePicker({ multiple: !!multipli, ...(start ? { startIn: start } : {}), ...(est.length ? { types: [{ description: 'Documenti', accept: { 'application/octet-stream': est } }] } : {}) });
+      return await Promise.all(hs.map(h => h.getFile()));
+    } catch (e) { if (e && e.name === 'AbortError') return []; }
+  }
+  return sceltaFile(accept, multipli);
 }
 function sceltaFile(accept, multipli) {
   return new Promise(res => { const i = document.createElement('input'); i.type = 'file'; if (accept) i.accept = accept; i.multiple = !!multipli; i.style.display = 'none'; i.addEventListener('change', () => { res([...i.files]); i.remove(); }); document.body.appendChild(i); i.click(); });
@@ -9729,7 +9759,7 @@ document.addEventListener('change', e => { const k = e.target && e.target.datase
 applicaAspetto();
 
 /* ---------- aggiornamenti: avviso di nuova versione (nessuna installazione automatica) ---------- */
-const VERSIONE_APP = '1.2.20';
+const VERSIONE_APP = '1.2.21';
 const URL_AGGIORNAMENTI = 'https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/versione.json';
 st.agg = { dati: null, agente: '', stato: '', nascosti: [] };
 /* «Più tardi» vale solo fino alla chiusura del programma: alla riapertura l'avviso ricompare */
@@ -10524,7 +10554,7 @@ const TIPI_DOC_LETTI = '.pdf,.p7m,.docx,.txt,application/pdf';
 async function documentiPerCompilare(fid) {
   const f = fid && fasc(fid);
   if (f && cartellaFascOk(f)) { toast('Leggo i documenti della cartella del fascicolo…'); try { const e = await leggiDocsFascicolo(f); if (e && e.letti) return e; } catch (er) {} }
-  const files = await sceltaFile(TIPI_DOC_LETTI, true); if (!files.length) return null;
+  const files = await sceltaFileDa(f, TIPI_DOC_LETTI, true); if (!files.length) return null;
   toast('Leggo i documenti…'); const e = await leggiAttiDaFile(files);
   if (!e || !e.letti) toast('Non riesco a leggere i documenti scelti (scansioni senza testo o file protetti).');
   return e;
@@ -10554,7 +10584,7 @@ function terminiDaTesto(t) {
 }
 async function compilaAdempimentoDaDoc(fid) {
   try {
-    const files = await sceltaFile(TIPI_DOC_LETTI, true); if (!files.length) return;
+    const files = await sceltaFileDa(fid && fasc(fid), TIPI_DOC_LETTI, true); if (!files.length) return;
     toast('Leggo i documenti…'); let tutti = [];
     for (const f of files) { try { const t = await testoDaAtto(f.name, new Uint8Array(await f.arrayBuffer())); terminiDaTesto(t).forEach(x => tutti.push({ ...x, file: f.name })); } catch (er) {} }
     if (!tutti.length) return toast('Nei documenti non ho trovato un termine del tipo «entro il …»: compila a mano.');
@@ -11592,6 +11622,7 @@ async function azionePosta(a, el) {
   const x = id ? messaggiPosta().find(z => z.id === id) : null;
   if (a === 'posta-filtro') { P.filtro = el.dataset.f; return render(); }
   if (a === 'posta-sez') { P.sezione = el.dataset.s; P.filtro = 'gestire'; try { localStorage.setItem('lexagenda.postaSez', P.sezione); } catch (e) {} return render(); }
+  if (a === 'posta-cerca-azzera') { P.cerca = ''; render(); const i = $('#posta-cerca'); if (i) i.focus(); return; }
   if (a === 'posta-altre') { P.mostraAltre = !P.mostraAltre; if (!P.mostraAltre && P.filtro === 'altre') P.filtro = 'pertinenti'; try { localStorage.setItem('lexagenda.postaAltre', P.mostraAltre ? '1' : ''); } catch (e) {} return render(); }
   if (a === 'posta-codice') {
     const v = ($('#posta-codice') || {}).value || '', L = window.LexLocale && window.LexLocale.posta; if (!L) return;
@@ -12521,7 +12552,7 @@ document.addEventListener('click', async e => {
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => { st.calc.adem = false; st.calc.ademFid = ''; if (b.dataset.v === 'strumenti' && st.view !== 'strumenti') st.calc.sezione = ''; st.view = b.dataset.v; st.ritorno = null; render(); }));
 
 $('#f-avv').addEventListener('change', e => { st.avv = e.target.value; saveUi(); render(); });
-document.addEventListener('input', e => { if (e.target.id === 'q') { st.q = e.target.value; const pos = e.target.selectionStart; render(); const q = $('#q'); if (q) { q.focus(); q.setSelectionRange(pos, pos); } } });
+document.addEventListener('input', e => { if (e.target && e.target.id === 'posta-cerca') { st.posta.cerca = e.target.value; const pos = e.target.selectionStart; render(); const i = $('#posta-cerca'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (er) {} } return; } if (e.target.id === 'q') { st.q = e.target.value; const pos = e.target.selectionStart; render(); const q = $('#q'); if (q) { q.focus(); q.setSelectionRange(pos, pos); } } });
 document.addEventListener('input', e => { if (e.target && e.target.id === 'atto-anteprima') { const t = st.calc.sezione.slice(5); if (st.calc.attoEdit[t] !== undefined) st.calc.attoEdit[t] = e.target.innerHTML; } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal').hidden) chiudi(); });
 
