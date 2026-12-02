@@ -2836,6 +2836,7 @@ function formEvento(fid, preset) {
   preset = preset || {};
   modal(`<form id="fe" class="stack">
     <div><div class="eyebrow">${esc(f.ufficio)} · RG ${esc(f.rg)}</div><h2>Registra un evento</h2></div>
+    <div><button type="button" class="btn sm" data-fdoc="evento" data-id="${fid}">Compila dai documenti…</button></div>
     <label class="f"><span>Che cosa è successo</span><select id="fe-tipo">${Object.entries(TIPI_EVENTO).filter(([, t]) => !t.nascosto).map(([k, t]) => `<option value="${k}">${esc(t.label)}</option>`).join('')}</select></label>
     <div class="grid2"><label class="f"><span id="fe-dl">Data</span><input type="date" id="fe-data" required></label>
     <label class="f" id="fe-dw"><span id="fe-dsl">Descrizione</span><input type="text" id="fe-descr"></label></div>
@@ -2897,6 +2898,7 @@ function formAdempimento(fid) {
   const f = fasc(fid); if (!f) return;
   modal(`<form id="fad" class="stack">
     <div><div class="eyebrow">${esc(f.ufficio)} · RG ${esc(f.rg)}</div><h2>Registra un adempimento da realizzare</h2></div>
+    <div><button type="button" class="btn sm" data-fdoc="adempimento" data-id="${fid}">Compila da un documento…</button></div>
     <label class="f"><span>Adempimento da realizzare</span><input type="text" id="fad-t" required maxlength="200" autocomplete="off"></label>
     <div class="grid2"><label class="f"><span>Da fare entro il</span><input type="date" id="fad-d" required></label>
     <label class="f"><span>Riferimento normativo (facoltativo)</span><input type="text" id="fad-n" maxlength="120" placeholder="Es. art. 269 c.p.c."></label></div>
@@ -3028,7 +3030,7 @@ function formMediazione(m, pre) {
   const opz = st.fascicoli.filter(f => f.stato !== 'archiviato' || f.id === fid0).map(f => `<option value="${f.id}" ${f.id === fid0 ? 'selected' : ''}>${esc(f.ufficio)} · RG ${esc(f.rg)} · ${esc(f.cliente || '')}</option>`).join('');
   modal(`<form id="fm" class="stack">
     <div><div class="eyebrow">${m.id ? 'Modifica' : 'Nuova'}</div><h2>Mediazione o negoziazione assistita</h2></div>
-    ${m.id ? '' : '<div><button type="button" class="btn sm" data-pdfc="fm">Compila da un PDF (istanza, invito)…</button></div>'}
+    ${m.id ? '' : '<div><button type="button" class="btn sm" data-pdfc="fm">Compila da un documento (istanza, invito)…</button></div>'}
     <label class="f"><span>Tipo di procedura</span><select id="fm-t"><option value="mediazione">Mediazione civile e commerciale</option><option value="negoziazione" ${v('tipo') === 'negoziazione' ? 'selected' : ''}>Negoziazione assistita</option></select></label>
     ${pre.nota ? `<p class="notice" style="margin:0">${esc(pre.nota)}: controlla i dati prima di salvare.</p>` : ''}
     <label class="f"><span>Oggetto / materia</span><input type="text" id="fm-o" maxlength="250" required value="${esc(v('oggetto'))}" placeholder="Es. Condominio: risarcimento danni da infiltrazioni"></label>
@@ -5022,7 +5024,7 @@ function formAnticipazione(fid, x) {
   const CAT = ['contributo unificato', 'marca da bollo', 'diritti di notifica', 'diritti di copia', 'trasferta', 'consulenza tecnica', 'registrazione', 'altro'];
   modal(`<form id="fan" class="stack">
     <div><div class="eyebrow">Fascicolo</div><h2>${x.id ? 'Modifica anticipazione' : 'Nuova anticipazione di spese'}</h2></div>
-    ${x.id ? '' : '<div><button type="button" class="btn sm" data-pdfc="fan">Compila da un PDF (ricevuta, bollettino)…</button></div>'}
+    ${x.id ? '' : '<div><button type="button" class="btn sm" data-pdfc="fan">Compila da un documento (ricevuta, bollettino)…</button></div>'}
     <div class="grid2"><label class="f"><span>Data</span><input type="date" id="fan-data" value="${esc(x.data)}" required></label>
       <label class="f"><span>Voce</span><select id="fan-cat">${CAT.map(c => `<option ${c === x.categoria ? 'selected' : ''}>${c}</option>`).join('')}</select></label></div>
     <label class="f"><span>Descrizione</span><input type="text" id="fan-descr" value="${esc(x.descrizione)}" placeholder="es. Contributo unificato iscrizione a ruolo"></label>
@@ -5044,7 +5046,7 @@ function formFatturaEmessa(fid, x) {
   x = x || { tipo: 'fattura', numero: '', data: oggi(), imponibile: '', totale: '', stato: 'da incassare', note: '' };
   modal(`<form id="ffe" class="stack">
     <div><div class="eyebrow">Fascicolo</div><h2>${x.id ? 'Modifica documento' : 'Registra fattura o pro-forma'}</h2></div>
-    ${x.id ? '' : '<div><button type="button" class="btn sm" data-pdfc="ffe">Compila da un PDF…</button></div>'}
+    ${x.id ? '' : '<div><button type="button" class="btn sm" data-pdfc="ffe">Compila da un documento…</button></div>'}
     <div class="tabs" role="group" aria-label="Tipo di documento"><button type="button" data-tipo="fattura" aria-pressed="${x.tipo !== 'proforma'}">Fattura</button><button type="button" data-tipo="proforma" aria-pressed="${x.tipo === 'proforma'}">Pro-forma</button></div>
     <div class="grid2"><label class="f"><span>Numero</span><input type="text" id="ffe-num" value="${esc(x.numero)}" placeholder="es. 12/2026"></label>
       <label class="f"><span>Data</span><input type="date" id="ffe-data" value="${esc(x.data)}" required></label></div>
@@ -6001,6 +6003,7 @@ async function elencoNellaFinestra(corpo, f) {
       try { const bf = badgeFirmaDoc(f, x); if (bf) { const sp = document.createElement('span'); sp.innerHTML = bf; t.append(' ', sp); } } catch (e) { }
       r.append(t, m);
       if (canWrite && !cartellaSola(f) && window.claude && window.claude.locale && /\.pdf$/i.test(x.nome)) { const fb = document.createElement('button'); fb.type = 'button'; fb.className = 'btn sm'; fb.textContent = 'Firma'; fb.addEventListener('click', () => firmaDocumento(f.id, x.percorso)); r.append(fb); }
+      if (window.claude && window.claude.locale && /\.(docx?|odt|rtf|txt|pdf|xlsx?|ods|csv|pptx?|png|jpe?g|tiff?)$/i.test(x.nome)) { const lb = document.createElement('button'); lb.type = 'button'; lb.className = 'btn sm'; lb.textContent = 'LPsuite'; lb.title = 'Apri con LPsuite'; lb.addEventListener('click', () => apriInLpsuite(f, x.percorso)); r.append(lb); }
       r.append(b); return r;
     }));
     if (!l.length) { const v = document.createElement('p'); v.className = 'muted'; v.textContent = D.files.length ? 'Nessun documento corrisponde alla ricerca.' : 'La cartella del fascicolo è vuota.'; lista.replaceChildren(v); }
@@ -9232,6 +9235,8 @@ function formAtto(tipo) {
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn sm primary" data-a="atto-firma" title="Salva il PDF nella cartella del fascicolo e apre il programma di firma">✒ Firma digitalmente</button><button class="btn sm" data-a="atto-word">Scarica Word</button><button class="btn sm" data-a="atto-pdf">Esporta PDF</button><button class="btn sm" data-a="atto-share">Condividi</button>
         ${fascCalc() && canWrite ? '<button class="btn sm" data-a="atto-salva">Salva nel fascicolo</button>' : ''}
+        <button class="btn sm" data-a="atto-compila" title="Riporta nel modulo ufficio, R.G., giudice, parti, udienza e valore letti dai documenti del fascicolo">Compila dai documenti</button>
+        ${window.claude && window.claude.locale ? '<button class="btn sm" data-a="atto-lpsuite" title="Salva l\'atto in Word nella cartella del fascicolo e lo apre in LPsuite (Testo), con tutti gli strumenti della suite">Modifica con LPsuite</button>' : ''}
         ${tipo === 'precetto' && fascCalc() && canWrite ? '<button class="btn sm ghost" data-a="atto-scadenze">Scadenze dopo la notifica</button>' : ''}
         <button class="btn sm ghost" data-a="atto-modifica" aria-pressed="${!!ed}">${ed ? 'Testo modificato a mano' : 'Modifica il testo'}</button>
         ${ed ? '<button class="btn sm ghost danger" data-a="atto-rigenera">Rigenera dal modulo</button>' : ''}
@@ -9287,6 +9292,8 @@ async function azioneAtto(a, el) {
     try { const dir = await dirFascicolo(f); const files = (await elencaFile(dir)).map(x => x.percorso).sort((x, y) => x.localeCompare(y, 'it')); if (!files.length) return toast('La cartella del fascicolo è vuota'); d[el.dataset.c] = files.map(n => ({ nome: n.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[_]+/g, ' ') })); render(); toast(`${files.length} documenti presi dalla cartella`); } catch (e) { toast('Non riesco a leggere la cartella'); }
     return;
   }
+  if (a === 'atto-compila') return compilaAttoDaDoc(tipo);
+  if (a === 'atto-lpsuite') return attoInLpsuite(tipo);
   if (a === 'atto-modifica') { if (!st.calc.attoEdit[tipo]) { st.calc.attoEdit[tipo] = htmlBlocchi(A.genera(d)); render(); const e = $('#atto-anteprima'); if (e) e.focus(); } return; }
   if (a === 'atto-rigenera') return conferma('Rigenerare il testo dal modulo? Le modifiche fatte a mano andranno perse.', 'Rigenera', () => { delete st.calc.attoEdit[tipo]; render(); });
   if (a === 'atto-word') {
@@ -9722,7 +9729,7 @@ document.addEventListener('change', e => { const k = e.target && e.target.datase
 applicaAspetto();
 
 /* ---------- aggiornamenti: avviso di nuova versione (nessuna installazione automatica) ---------- */
-const VERSIONE_APP = '1.2.19';
+const VERSIONE_APP = '1.2.20';
 const URL_AGGIORNAMENTI = 'https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/versione.json';
 st.agg = { dati: null, agente: '', stato: '', nascosti: [] };
 /* «Più tardi» vale solo fino alla chiusura del programma: alla riapertura l'avviso ricompare */
@@ -10511,6 +10518,119 @@ const lpImposta = e => {
 document.addEventListener('input', lpImposta); document.addEventListener('change', lpImposta);
 TOOL['lp'] = { form: formLp, out: () => '', stato: null };
 
+/* ---------- compilazione dai documenti in ogni maschera di inserimento ---------- */
+const TIPI_DOC_LETTI = '.pdf,.p7m,.docx,.txt,application/pdf';
+/* legge i documenti della cartella del fascicolo (se collegata) o quelli che scegli: restituisce i dati riconosciuti */
+async function documentiPerCompilare(fid) {
+  const f = fid && fasc(fid);
+  if (f && cartellaFascOk(f)) { toast('Leggo i documenti della cartella del fascicolo…'); try { const e = await leggiDocsFascicolo(f); if (e && e.letti) return e; } catch (er) {} }
+  const files = await sceltaFile(TIPI_DOC_LETTI, true); if (!files.length) return null;
+  toast('Leggo i documenti…'); const e = await leggiAttiDaFile(files);
+  if (!e || !e.letti) toast('Non riesco a leggere i documenti scelti (scansioni senza testo o file protetti).');
+  return e;
+}
+const valoreCampo = (id, v) => { const el = $('#' + id); if (!el || v === undefined || v === '') return false; el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); return true; };
+async function compilaEventoDaDoc(fid) {
+  try {
+    const e = await documentiPerCompilare(fid); if (!e || !e.letti) return;
+    const R = e.R, ev = R.evento || (R.udienza ? { tipo: 'udienza', data: R.udienza } : null);
+    if (!ev) return toast('Nei documenti non ho trovato una data utile (udienza, notifica…): compila a mano.');
+    if (TIPI_EVENTO[ev.tipo]) valoreCampo('fe-tipo', ev.tipo);
+    valoreCampo('fe-data', ev.data); if (ev.data2) valoreCampo('fe-data2', ev.data2);
+    toast('Evento letto dai documenti: controlla tipo e data prima di salvare');
+  } catch (err) { toast('Non riesco a leggere i documenti: ' + ((err && err.message) || 'errore')); }
+}
+/* termini «entro il …» nel testo di un provvedimento o di una lettera */
+function terminiDaTesto(t) {
+  const p = String(t || '').replace(/\s+/g, ' '), out = [], re = /\b(entro(?:\s+e\s+non\s+oltre)?\s+(?:il\s+giorno|il|la\s+data\s+del)|non\s+oltre\s+il|fino\s+al)\s*(\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4})/ig;
+  let m;
+  while ((m = re.exec(p))) {
+    const data = dataIso(m[2]); if (!data) continue;
+    const grezza = p.slice(Math.max(0, m.index - 220), m.index).split(/(?<=[;:])\s+|(?<=\w{3}\.)\s+(?=[A-ZÀ-Ý])/).pop().trim().replace(/[,;:]$/, ''), prima = grezza.replace(/,?\s*ai\s+sensi\s+(?:dell'|del\s+)?art\.?.*$/i, '');
+    const intorno = grezza + ' ' + p.slice(m.index, m.index + 100), norma = (intorno.match(/\bart\.?\s*\d+(?:[\s\-]?(?:bis|ter|quater|quinquies|sexies|septies|octies|novies|decies))?\s*(?:c\.?\s?p\.?\s?c|c\.?\s?c|d\.?\s?lgs)\.?/i) || [''])[0].trim();
+    out.push({ data, titolo: (prima.length > 6 ? prima : 'Adempimento indicato nel documento').slice(-140).replace(/^\S*\s/, m => prima.length > 140 ? '' : m), norma });
+  }
+  return out;
+}
+async function compilaAdempimentoDaDoc(fid) {
+  try {
+    const files = await sceltaFile(TIPI_DOC_LETTI, true); if (!files.length) return;
+    toast('Leggo i documenti…'); let tutti = [];
+    for (const f of files) { try { const t = await testoDaAtto(f.name, new Uint8Array(await f.arrayBuffer())); terminiDaTesto(t).forEach(x => tutti.push({ ...x, file: f.name })); } catch (er) {} }
+    if (!tutti.length) return toast('Nei documenti non ho trovato un termine del tipo «entro il …»: compila a mano.');
+    const oggiI = oggi(), x = tutti.find(z => z.data >= oggiI) || tutti[0];
+    valoreCampo('fad-t', x.titolo.charAt(0).toUpperCase() + x.titolo.slice(1)); valoreCampo('fad-d', x.data); valoreCampo('fad-n', x.norma); valoreCampo('fad-no', `Dal documento «${x.file}»${tutti.length > 1 ? ` (altri ${tutti.length - 1} termini trovati: ${tutti.filter(z => z !== x).slice(0, 4).map(z => fmt(z.data)).join(', ')})` : ''}.`);
+    toast('Adempimento letto dal documento: controllalo prima di salvare');
+  } catch (err) { toast('Non riesco a leggere i documenti: ' + ((err && err.message) || 'errore')); }
+}
+/* compila il modulo di un atto con ufficio, R.G., giudice, parti (con C.F. e indirizzo), udienza e valore trovati nei documenti del fascicolo */
+async function compilaAttoDaDoc(tipo) {
+  const A = ATTI[tipo], d = datiAtto(tipo), f = fascCalc();
+  try {
+    const e = await documentiPerCompilare(f && f.id); if (!e || !e.letti) return;
+    const R = e.R, ks = A.campi.map(c => c.k), fatti = [], vuoto = v => v === undefined || v === null || String(v).trim() === '';
+    for (const k of ['ufficio', 'rg', 'giudice']) if (ks.includes(k) && vuoto(d[k]) && R[k]) { d[k] = R[k]; fatti.push(k === 'rg' ? 'R.G.' : k); }
+    if (ks.includes('udienza') && vuoto(d.udienza) && R.udienza) { d.udienza = R.udienza; fatti.push('udienza'); }
+    if (ks.includes('valore') && vuoto(d.valore) && R.valore) { d.valore = R.valore; fatti.push('valore'); }
+    const parte = p => ({ nome: p.nome, cf: p.cf || '', indirizzo: p.indirizzo || '', genere: generePer(p.nome) });
+    const senzaNomi = a => !a || !a.length || a.every(p => vuoto(p.nome));
+    const mie = R.parti.filter(p => p.mio || (R.assistito && nz(p.nome) === nz(R.assistito)));
+    const altre = R.parti.filter(p => !mie.includes(p) && (!R.posizione || p.proc !== R.posizione));
+    const unisci = (campo, lista) => {
+      if (!ks.includes(campo) || !lista.length) return;
+      if (senzaNomi(d[campo])) { d[campo] = lista.map(parte); fatti.push(campo === 'assistiti' ? 'parte assistita' : 'controparte'); return; }
+      let n = 0; for (const x of d[campo]) { const q = lista.find(p => nz(p.nome) === nz(x.nome)); if (q) { if (vuoto(x.cf) && q.cf) { x.cf = q.cf; n++; } if (vuoto(x.indirizzo) && q.indirizzo) { x.indirizzo = q.indirizzo; n++; } } }
+      if (n) fatti.push('dati anagrafici');
+    };
+    unisci('assistiti', mie); unisci('controparti', altre);
+    if (!fatti.length) return toast('Il modulo è già completo o nei documenti non trovo dati da riportare.');
+    toast('Dal documento: ' + [...new Set(fatti)].join(', ') + '. Controllali.'); render();
+  } catch (err) { toast('Non riesco a leggere i documenti: ' + ((err && err.message) || 'errore')); }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-fdoc]'); if (!b) return;
+  e.preventDefault(); const k = b.dataset.fdoc;
+  if (k === 'evento') compilaEventoDaDoc(b.dataset.id); else if (k === 'adempimento') compilaAdempimentoDaDoc(b.dataset.id);
+});
+
+/* ---------- apri il documento con LPsuite (Testo e tutti gli strumenti della suite) ---------- */
+const lpsuitePercorso = () => { try { return localStorage.getItem('lexagenda.lpsuite') || ''; } catch (e) { return ''; } };
+async function fileNellaCartella(f, rel) {
+  try { let d = await dirFascicolo(f, false); const p = rel.split('/'); for (let i = 0; i < p.length - 1; i++) d = await d.getDirectoryHandle(p[i]); return await d.getFileHandle(p[p.length - 1]); } catch (e) { return null; }
+}
+async function apriInLpsuite(f, rel) {
+  if (!(window.claude && window.claude.locale) || typeof mcp === 'undefined') return toast('Per aprire LPsuite serve il programma LexAgenda Posta in esecuzione su questo computer.');
+  try {
+    const r = await mcp.callTool(SRV, 'apri_con_lpsuite', { ...posizioneFile(f, rel), programma: lpsuitePercorso() });
+    const p = r.payload && r.payload.programma; if (p) { try { localStorage.setItem('lexagenda.lpsuite', p); } catch (e) {} }
+    toast('Aperto in LPsuite: modifica e salva lì il file, resta nella cartella del fascicolo');
+  } catch (e) {
+    const m = String((e && e.message) || '');
+    if (/sconosciuto|unknown/i.test(m)) return toast('Per aprire LPsuite serve il programma LexAgenda Posta aggiornato.');
+    if (/Non trovo LPsuite/i.test(m)) return modal(`<div class="stack"><div><div class="eyebrow">LPsuite</div><h2>Dov'è installato LPsuite?</h2></div><p style="margin:0">Non l'ho trovato nelle cartelle abituali. Scrivi il percorso del programma (il file LPsuite.exe): lo ricordo per le prossime volte.</p>
+      <label class="f"><span>Percorso di LPsuite.exe</span><input type="text" id="lps-p" class="mono" placeholder="C:\\Program Files\\LPsuite\\LPsuite.exe" value="${esc(lpsuitePercorso())}"></label>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-a="chiudi">Annulla</button><button class="btn primary" id="lps-ok">Salva e apri</button></div></div>`),
+      $('#lps-ok').addEventListener('click', () => { const v = $('#lps-p').value.trim().replace(/^"|"$/g, ''); if (!v) return; try { localStorage.setItem('lexagenda.lpsuite', v); } catch (er) {} chiudi(); apriInLpsuite(f, rel); });
+    toast(m || 'Non riesco ad aprire LPsuite.');
+  }
+}
+async function attoInLpsuite(tipo) {
+  const f = fascCalc();
+  if (!f) return toast('Scegli prima il fascicolo: l\'atto va salvato nella sua cartella per aprirlo in LPsuite.');
+  if (!cartellaFascOk(f)) return modal(`<div class="stack"><div><div class="eyebrow">LPsuite</div><h2>Serve la cartella del fascicolo</h2></div><p style="margin:0">LexAgenda salva l'atto in formato Word nella cartella Atti del fascicolo e lo apre in LPsuite. Collega prima la cartella dello studio.</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-a="chiudi">Chiudi</button><button class="btn primary" data-a="vai" data-v="impostazioni" data-sez="Cartella generale">Vai alle impostazioni</button></div></div>`);
+  const rel = 'Atti/' + nomeFileAtto(tipo) + '.docx';
+  try {
+    const gia = await fileNellaCartella(f, rel);
+    if (gia) {
+      return modal(`<div class="stack"><div><div class="eyebrow">LPsuite</div><h2>Questo atto è già nella cartella</h2></div><p style="margin:0">C'è già <span class="mono" style="overflow-wrap:anywhere">${esc(rel)}</span>, forse con le tue modifiche.</p>
+        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn" data-a="chiudi">Annulla</button><button class="btn" id="lp-nuovo">Sostituisci con il testo del modulo</button><button class="btn primary" id="lp-apri">Apri quello che c'è</button></div></div>`),
+        $('#lp-apri').addEventListener('click', () => { chiudi(); apriInLpsuite(f, rel); }),
+        $('#lp-nuovo').addEventListener('click', async () => { chiudi(); try { await scriviFile(await dirFascicolo(f), rel, await docxAttoCompleto(tipo)); delete st.docs[f.id]; } catch (e) { return toast('Non riesco a salvare nella cartella: ' + (e.message || e.name)); } apriInLpsuite(f, rel); });
+    }
+    toast('Preparo il documento Word…'); await scriviFile(await dirFascicolo(f), rel, await docxAttoCompleto(tipo)); delete st.docs[f.id];
+  } catch (e) { return toast('Non riesco a salvare nella cartella: ' + (e.message || e.name)); }
+  apriInLpsuite(f, rel);
+}
 /*FINELPSUITE*/
 /*IMPORTATAB*/
 /* ---------- lettura di documenti con importi (PDF di fatture, parcelle, nota spese) ---------- */
@@ -10541,7 +10661,7 @@ const valoreEtichetta = (t, re) => { const m = String(t).match(new RegExp('(?:' 
 async function testoDaFilePdf(f) {
   let b = new Uint8Array(await f.arrayBuffer());
   if (/\.p7m$/i.test(f.name) || b[0] === 0x30) { const d = await contenutoP7m(b); if (d) b = d; }
-  if (!(b[0] === 0x25 && b[1] === 0x50)) throw new Error('Il file non è un PDF');
+  if (!(b[0] === 0x25 && b[1] === 0x50)) { if (/\.(docx|txt)$/i.test(f.name)) return testoDaAtto(f.name, b); throw new Error('Il file non è un PDF, un documento Word o un testo'); }
   const t = await testoPdf(b, 20); if (!t.trim()) throw new Error('Nel PDF non c\'è testo leggibile (forse è una scansione)');
   return t;
 }
@@ -10559,7 +10679,7 @@ async function righePdfCelle(dati, maxPag = 200) {
 }
 /* compila i moduli da un PDF */
 async function compilaDaPdf(tipo) {
-  const [f] = await sceltaFile('.pdf,.p7m,application/pdf', false); if (!f) return;
+  const [f] = await sceltaFile('.pdf,.p7m,.docx,.txt,application/pdf', false); if (!f) return;
   try {
     toast('Leggo il PDF…'); const t = await testoDaFilePdf(f), set = (id, v) => { const el = $('#' + id); if (el && v) el.value = v; };
     if (tipo === 'ffe') { const r = leggiDocFinanziario(t); set('ffe-num', r.numero); set('ffe-data', r.data); if (r.imponibile && r.imponibile < r.totale) set('ffe-imp', String(r.imponibile).replace('.', ',')); set('ffe-tot', r.totale ? String(r.totale.toFixed(2)).replace('.', ',') : ''); if (r.pro) { const b = document.querySelector('#ffe [data-tipo="proforma"]'); if (b) b.click(); } toast(r.totale ? 'Dati letti dal PDF: controllali prima di salvare' : 'Non ho trovato gli importi: compila a mano'); }

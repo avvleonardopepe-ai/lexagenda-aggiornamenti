@@ -1,22 +1,22 @@
 {
   "app": {
-    "versione": "1.2.19",
+    "versione": "1.2.20",
     "data": "2026-12-02",
-    "note": "Scheda del fascicolo con tabelle allineate, linguette fisse, pulsanti sempre visibili e finestre ridimensionabili e riducibili a icona. Avviso di aggiornamento non invadente, aggiornamento rapido, collegamenti alle impostazioni mirati.",
+    "note": "Compilazione automatica dai documenti in tutte le maschere (evento, adempimento, atti, mediazioni, spese e fatture, anche da Word); l'atto e i documenti della cartella si aprono con LPsuite (Testo e strumenti della suite).",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.10.19",
+    "versione": "0.10.20",
     "data": "2026-12-02",
-    "note": "Scheda del fascicolo con tabelle allineate, linguette fisse, pulsanti sempre visibili e finestre ridimensionabili e riducibili a icona. Avviso di aggiornamento non invadente, aggiornamento rapido, collegamenti alle impostazioni mirati.",
+    "note": "Compilazione automatica dai documenti in tutte le maschere (evento, adempimento, atti, mediazioni, spese e fatture, anche da Word); l'atto e i documenti della cartella si aprono con LPsuite (Testo e strumenti della suite).",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "cc96fddf0db8f515548cf8287331b6df548aeca8fd2b1d8a6d5ecd7da2c42899"
+    "sha256": "6da8310092a68a05f1b30597493e2dc015dfea02a3615d04aa508a499ab0944f"
   },
   "html": {
-    "agenteMin": "0.10.18",
-    "versione": "1.2.19",
+    "agenteMin": "0.10.20",
+    "versione": "1.2.20",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "55ff36f00e332307a7ffd3e3d609503b7d46d3bedd87dcf6c26e1cd690abd047"
+    "sha256": "8758d9e42e453a0a62e2ff61974215758a8b0365eb2ee2ea1125609fb7011102"
   },
   "apk": {
     "versionCode": 141,
