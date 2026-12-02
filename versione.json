@@ -1,16 +1,16 @@
 {
   "app": {
-    "versione": "1.2.15",
-    "data": "2026-12-01",
-    "note": "Adempimento dentro il fascicolo: scelta tra strumenti di calcolo e adempimento libero, sempre collegato al fascicolo. Nella scheda Adempimenti si può abbinare l'adempimento a un fascicolo.",
+    "versione": "1.2.16",
+    "data": "2026-12-02",
+    "note": "Niente più scadenze doppie: PEC ed email dello stesso provvedimento creano una sola udienza o scadenza, i doppioni già presenti vengono tolti e un adempimento identico non si può inserire due volte.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.10.15",
-    "data": "2026-12-01",
-    "note": "Adempimento dentro il fascicolo: scelta tra strumenti di calcolo e adempimento libero, sempre collegato al fascicolo. Nella scheda Adempimenti si può abbinare l'adempimento a un fascicolo.",
+    "versione": "0.10.16",
+    "data": "2026-12-02",
+    "note": "Niente più scadenze doppie: PEC ed email dello stesso provvedimento creano una sola udienza o scadenza, i doppioni già presenti vengono tolti e un adempimento identico non si può inserire due volte.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "eef08a5951ff18f4a7b00708f3c0b28f50b97dc55d9c89af9bef9252f376a160"
+    "sha256": "2be3b99dbc320918353b111ee3164122fc8731cc3c9eec91996dc855cfa6f92f"
   },
   "apk": {
     "versionCode": 141,
