@@ -1,16 +1,16 @@
 {
   "app": {
-    "versione": "1.2.14",
+    "versione": "1.2.15",
     "data": "2026-12-01",
-    "note": "Scheda Adempimenti: due pulsanti, «Con gli strumenti di calcolo» e «Adempimento libero».",
+    "note": "Adempimento dentro il fascicolo: scelta tra strumenti di calcolo e adempimento libero, sempre collegato al fascicolo. Nella scheda Adempimenti si può abbinare l'adempimento a un fascicolo.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.10.14",
+    "versione": "0.10.15",
     "data": "2026-12-01",
-    "note": "Scheda Adempimenti: due pulsanti, «Con gli strumenti di calcolo» e «Adempimento libero».",
+    "note": "Adempimento dentro il fascicolo: scelta tra strumenti di calcolo e adempimento libero, sempre collegato al fascicolo. Nella scheda Adempimenti si può abbinare l'adempimento a un fascicolo.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "a898036648baec71dfca843086b8a1d372e671a2560f3f01fbaf505e74ac936e"
+    "sha256": "eef08a5951ff18f4a7b00708f3c0b28f50b97dc55d9c89af9bef9252f376a160"
   },
   "apk": {
     "versionCode": 130,
