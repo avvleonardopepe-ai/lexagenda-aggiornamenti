@@ -1,16 +1,16 @@
 {
   "app": {
-    "versione": "1.2.17",
+    "versione": "1.2.18",
     "data": "2026-12-02",
-    "note": "Documenti del fascicolo in una finestra con elenco, ricerca e visione di ogni file anche in sola lettura. Compilazione automatica dei dati del fascicolo dai documenti della cartella.",
+    "note": "Scheda del fascicolo riordinata su due colonne: agenda a sinistra; dati, documenti, atti, PCT, compensi e mediazioni a destra. Pulsanti non più ripetuti.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.10.17",
+    "versione": "0.10.18",
     "data": "2026-12-02",
-    "note": "Documenti del fascicolo in una finestra con elenco, ricerca e visione di ogni file anche in sola lettura. Compilazione automatica dei dati del fascicolo dai documenti della cartella.",
+    "note": "Scheda del fascicolo riordinata su due colonne: agenda a sinistra; dati, documenti, atti, PCT, compensi e mediazioni a destra. Pulsanti non più ripetuti.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "cd157c4c801dec08b624201de99a7b1ca9358a9d73ac661f99435dfe4f5a916b"
+    "sha256": "f2f505f4da44f3174144f8a5829770893f5afd373c8527b4020a0ee50358d4e9"
   },
   "apk": {
     "versionCode": 141,
