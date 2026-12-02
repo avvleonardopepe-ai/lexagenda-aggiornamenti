@@ -1,16 +1,16 @@
 {
   "app": {
-    "versione": "1.2.13",
+    "versione": "1.2.14",
     "data": "2026-12-01",
-    "note": "Correzione: un adempimento inserito dentro un fascicolo resta collegato al fascicolo; solo quelli inseriti dalla scheda Adempimenti sono liberi. Tolto il pulsante «Consulta documento» dalla barra in alto.",
+    "note": "Scheda Adempimenti: due pulsanti, «Con gli strumenti di calcolo» e «Adempimento libero».",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.10.13",
+    "versione": "0.10.14",
     "data": "2026-12-01",
-    "note": "Correzione: un adempimento inserito dentro un fascicolo resta collegato al fascicolo; solo quelli inseriti dalla scheda Adempimenti sono liberi. Tolto il pulsante «Consulta documento» dalla barra in alto.",
+    "note": "Scheda Adempimenti: due pulsanti, «Con gli strumenti di calcolo» e «Adempimento libero».",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "cb8248017ca8f62c48279dc12388cbc21b6931aa805b21868a81a5ddd5d3c5d1"
+    "sha256": "a898036648baec71dfca843086b8a1d372e671a2560f3f01fbaf505e74ac936e"
   },
   "apk": {
     "versionCode": 130,
