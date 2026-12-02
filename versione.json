@@ -1,16 +1,22 @@
 {
   "app": {
-    "versione": "1.2.18",
+    "versione": "1.2.19",
     "data": "2026-12-02",
-    "note": "Scheda del fascicolo riordinata su due colonne: agenda a sinistra; dati, documenti, atti, PCT, compensi e mediazioni a destra. Pulsanti non più ripetuti.",
+    "note": "Scheda del fascicolo con tabelle allineate, linguette fisse, pulsanti sempre visibili e finestre ridimensionabili e riducibili a icona. Avviso di aggiornamento non invadente, aggiornamento rapido, collegamenti alle impostazioni mirati.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.10.18",
+    "versione": "0.10.19",
     "data": "2026-12-02",
-    "note": "Scheda del fascicolo riordinata su due colonne: agenda a sinistra; dati, documenti, atti, PCT, compensi e mediazioni a destra. Pulsanti non più ripetuti.",
+    "note": "Scheda del fascicolo con tabelle allineate, linguette fisse, pulsanti sempre visibili e finestre ridimensionabili e riducibili a icona. Avviso di aggiornamento non invadente, aggiornamento rapido, collegamenti alle impostazioni mirati.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "f2f505f4da44f3174144f8a5829770893f5afd373c8527b4020a0ee50358d4e9"
+    "sha256": "cc96fddf0db8f515548cf8287331b6df548aeca8fd2b1d8a6d5ecd7da2c42899"
+  },
+  "html": {
+    "agenteMin": "0.10.18",
+    "versione": "1.2.19",
+    "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
+    "sha256": "55ff36f00e332307a7ffd3e3d609503b7d46d3bedd87dcf6c26e1cd690abd047"
   },
   "apk": {
     "versionCode": 141,
