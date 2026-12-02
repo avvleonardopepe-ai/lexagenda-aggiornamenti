@@ -6,11 +6,11 @@
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.10.20",
+    "versione": "0.10.21",
     "data": "2026-12-02",
-    "note": "Compilazione automatica dai documenti in tutte le maschere (evento, adempimento, atti, mediazioni, spese e fatture, anche da Word); l'atto e i documenti della cartella si aprono con LPsuite (Testo e strumenti della suite).",
+    "note": "Aggiornamento più affidabile (niente copie vecchie dal sito, ripiego sull'installazione completa) e una sola finestra aperta dopo l'aggiornamento: quella della versione precedente viene chiusa.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "13e9a40837fb260421fa7f93d367aaac359f096a0dc83fb1d57b907fc1ed029d"
+    "sha256": "e3f0ac63b1a6e69e50f1787e24a6550f99c6bf2117d4b992a99947493f91e98f"
   },
   "html": {
     "agenteMin": "0.10.20",
