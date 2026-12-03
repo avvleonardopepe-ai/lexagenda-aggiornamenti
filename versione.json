@@ -1,22 +1,22 @@
 {
   "app": {
-    "versione": "1.2.21",
-    "data": "2026-12-02",
-    "note": "Nuova ricerca nella scheda Posta (PEC ed email insieme); «Compila dagli atti» apre la cartella del fascicolo, altrimenti quella generale dello studio, altrimenti quella del sistema; tolto il pulsante «Consulta un documento» dagli Strumenti.",
+    "versione": "1.2.23",
+    "data": "2026-12-03",
+    "note": "Nuova scheda Note: scrivi appunti nell'app del telefono e dal computer li trasformi in adempimenti, aggiornamenti del fascicolo o eventi; ricerca nella Posta; «Compila dagli atti» parte dalla cartella del fascicolo.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.10.21",
-    "data": "2026-12-02",
-    "note": "Aggiornamento più affidabile (niente copie vecchie dal sito, ripiego sull'installazione completa) e una sola finestra aperta dopo l'aggiornamento: quella della versione precedente viene chiusa.",
+    "versione": "0.10.22",
+    "data": "2026-12-03",
+    "note": "Nuova scheda Note: scrivi appunti nell'app del telefono e dal computer li trasformi in adempimenti, aggiornamenti del fascicolo o eventi; ricerca nella Posta; «Compila dagli atti» parte dalla cartella del fascicolo.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "e3f0ac63b1a6e69e50f1787e24a6550f99c6bf2117d4b992a99947493f91e98f"
+    "sha256": "6c6528e373458716cb4ca7b310643e90d2e9a1ac778fc7ee5080d061e15b43da"
   },
   "html": {
-    "agenteMin": "0.10.20",
-    "versione": "1.2.21",
+    "agenteMin": "0.10.22",
+    "versione": "1.2.23",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "cd2df11098db88b2777929bac39f29be18e65d2ed0f4ab13bad647ec8fb89c4d"
+    "sha256": "305395ff5caf925f3c3173e299005924ca429db4f8d32d1e6c33304961d40fef"
   },
   "apk": {
     "versionCode": 152,

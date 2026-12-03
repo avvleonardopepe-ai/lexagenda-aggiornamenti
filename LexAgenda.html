@@ -1040,6 +1040,7 @@ input[type=url] { background: var(--surface); border: 1px solid var(--line); bor
       <button id="n-strumenti" data-v="strumenti">Strumenti</button>
       <button id="n-adempimenti" data-v="adempimenti">Adempimenti</button>
       <button id="n-mediazioni" data-v="mediazioni">Mediazioni e negoziazioni</button>
+      <button id="n-note" data-v="note">Note <span class="count" id="note-count" hidden></span></button>
       <button id="n-posta" data-v="posta">Posta <span class="count" id="posta-count" hidden></span></button>
       <button id="n-impostazioni" data-v="impostazioni">Impostazioni</button>
     </nav>
@@ -2015,12 +2016,14 @@ function render() {
   pianificaAuto(); pianificaPulizia();
   const nDa = contaDaGestire(), badge = $('#posta-count');
   badge.hidden = !nDa; badge.textContent = nDa;
+  { const nn = noteNuove().length, bn = $('#note-count'); if (bn) { bn.hidden = !nn; bn.textContent = nn; } }
   const bannerAgg = bannerLicenza() + bannerAggiornamenti() + bannerSincronizzazione();
   const ro = bannerAgg + (canWrite ? '' : '<p class="notice">Registro aperto in sola lettura: puoi consultare fascicoli e scadenze ma non modificarli.</p>');
   if (st.view === 'oggi') app.innerHTML = ro + vOggi(nDa);
   else if (st.view === 'fascicoli') app.innerHTML = ro + vFascicoli();
   else if (st.view === 'fascicolo') app.innerHTML = ro + vFascicolo();
   else if (st.view === 'posta') app.innerHTML = ro + tabsPosta() + (st.postaTab === 'lexpec' ? vLexpec() : vPosta());
+  else if (st.view === 'note') app.innerHTML = ro + vNoteTel();
   else if (st.view === 'adempimenti') app.innerHTML = ro + vAdempimenti();
   else if (st.view === 'mediazioni') app.innerHTML = ro + vMediazioni();
   else if (st.view === 'strumenti') app.innerHTML = ro + vStrumenti();
@@ -2854,6 +2857,7 @@ function formEvento(fid, preset) {
     <div id="fe-prev" class="preview" aria-live="polite"></div>
     <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="btn ghost" data-a="chiudi">Annulla</button><button class="btn primary" type="submit">Salva e genera le scadenze</button></div>
   </form>`);
+  if (preset.descr) { const d0 = $('#fe-descr'); if (d0) d0.value = String(preset.descr).slice(0, 300); }
   const upd = () => {
     const tipo = $('#fe-tipo').value, t = TIPI_EVENTO[tipo], ctx = ctxFasc(f);
     $('#fe-dl').textContent = t.dataLabel;
@@ -2904,8 +2908,9 @@ function formEvento(fid, preset) {
 }
 
 /* ---------- adempimenti liberi e mediazioni ---------- */
-function formAdempimento(fid) {
+function formAdempimento(fid, opz) {
   const f = fasc(fid); if (!f) return;
+  opz = opz || {};
   modal(`<form id="fad" class="stack">
     <div><div class="eyebrow">${esc(f.ufficio)} · RG ${esc(f.rg)}</div><h2>Registra un adempimento da realizzare</h2></div>
     <div><button type="button" class="btn sm" data-fdoc="adempimento" data-id="${fid}">Compila da un documento…</button></div>
@@ -2915,6 +2920,8 @@ function formAdempimento(fid) {
     <label class="f"><span>Note (facoltative)</span><textarea id="fad-no" rows="2" maxlength="500" placeholder="Destinatario, modalità di notifica, ufficiale giudiziario…"></textarea></label>
     <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="btn ghost" data-a="chiudi">Annulla</button><button class="btn primary" type="submit">Salva in agenda</button></div>
   </form>`);
+  if (opz.titolo) $('#fad-t').value = String(opz.titolo).slice(0, 200);
+  if (opz.nota) $('#fad-no').value = String(opz.nota).slice(0, 500);
   $('#fad').addEventListener('submit', async e => {
     e.preventDefault();
     const titolo = $('#fad-t').value.trim(), data = $('#fad-d').value; if (!titolo || !data) return;
@@ -2924,6 +2931,7 @@ function formAdempimento(fid) {
       if (scadDoppia(fid, 'adempimento', data, titolo)) { if (btn) btn.disabled = false; return toast('Questo adempimento è già in agenda per quella data'); }
       await db.collection('scadenze').add({ fascicoloId: fid, titolo, data, tipo: 'adempimento', norma: $('#fad-n').value.trim(), calcolo: ['inserito manualmente' + (nota ? ': ' + nota : '')], provvisoria: false, comparizione: false, stato: 'aperta', creato: new Date().toISOString() });
       accodaAggiornamento(fid, 'Nuovo adempimento: ' + titolo, [`Da fare entro il ${fmt(data)}`, nota].filter(Boolean));
+      if (opz.onSaved) { try { await opz.onSaved(); } catch (er) {} }
       chiudi(); toast('Adempimento registrato in agenda'); render();
     } catch (err) { if (btn) btn.disabled = false; toast(failMsg(err)); }
   });
@@ -4955,6 +4963,7 @@ function vImpostazioni() {
       sezioneCartella(),
       sezioneCopie(),
       sezioneAspetto(),
+      sezioneAccount(),
       sezioneLicenza(),
       sezioneGoogle(),
       sezioneCalDav(),
@@ -6100,7 +6109,7 @@ function sezioneDocumenti(f) {
 }
 
 /* ---------- salvataggio dei dati nella cartella ---------- */
-const COLLEZIONI = ['fascicoli', 'eventi', 'scadenze', 'calcoli', 'anticipazioni', 'fatture', 'atti', 'mediazioni'];
+const COLLEZIONI = ['fascicoli', 'eventi', 'scadenze', 'calcoli', 'anticipazioni', 'fatture', 'atti', 'mediazioni', 'noteMobile'];
 const pulisci = o => { const { id, ...r } = o; return r; };
 function istantanea() {
   const col = {}; COLLEZIONI.forEach(c => col[c] = (st[c] || []).map(x => ({ ...x })));
@@ -9759,7 +9768,7 @@ document.addEventListener('change', e => { const k = e.target && e.target.datase
 applicaAspetto();
 
 /* ---------- aggiornamenti: avviso di nuova versione (nessuna installazione automatica) ---------- */
-const VERSIONE_APP = '1.2.21';
+const VERSIONE_APP = '1.2.23';
 const URL_AGGIORNAMENTI = 'https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/versione.json';
 st.agg = { dati: null, agente: '', stato: '', nascosti: [] };
 /* «Più tardi» vale solo fino alla chiusura del programma: alla riapertura l'avviso ricompare */
@@ -11840,6 +11849,208 @@ function sezioneLicenza() {
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm primary" data-a="lic-attiva">Attiva la licenza</button><button class="btn sm" data-a="lic-file">Carica da file (.txt)…</button></div>
     <p class="muted" style="margin:0;font-size:12px">Per acquistare o rinnovare: ${esc(CONTATTI_VENDITA.nome)}, ${esc(CONTATTI_VENDITA.tel)}, PEC ${esc(CONTATTI_VENDITA.pec)}. Senza licenza i dati restano tuoi e consultabili.</p></div>`;
 }
+
+
+/* ---------- note scritte dall'app sul telefono: da qui diventano adempimenti o aggiornamenti dei fascicoli ----------
+ * L'app salva le note in «LexAgenda - note.json» nella cartella dello studio (sincronizzata con Drive o OneDrive); qui si leggono
+ * (file mai modificato da questo programma) e si copiano nell'archivio con il loro stato. Lo stato torna al telefono con il file dei dati. */
+const NOME_NOTE = 'LexAgenda - note.json';
+st.noteMobile = []; st.noteTel = { filtro: 'nuove', errore: '', letto: '', file: false };
+const noteNuove = () => (st.noteMobile || []).filter(n => (n.stato || 'nuova') === 'nuova');
+async function testoNoteTel(crea) {
+  if (FS.stato === 'ok' && FS.handle) {
+    const dd = await dataDir();
+    let fh; try { fh = await dd.getFileHandle(NOME_NOTE); } catch (e) { fh = null; }
+    if (!fh) { if (!crea || !canWrite || SOLA.has(FS.handle)) return null; await scriviFile(dd, NOME_NOTE, JSON.stringify({ app: 'LexAgenda-note', versione: 1, aggiornato: new Date().toISOString(), note: [] })); return ''; }
+    return await (await fh.getFile()).text();
+  }
+  if (salvaViaProgramma()) {
+    const r = (await mcp.callTool(SRV, 'leggi_note_cellulare', { cartella: FS.nome, modo: FS.modo, crea: !!crea }, { cache: false })).payload;
+    return r && !r.assente ? (r.testo || '') : null;
+  }
+  return undefined;   /* nessuna cartella collegata */
+}
+async function importaNoteTel(testo) {
+  let j; try { j = JSON.parse(testo); } catch (e) { throw new Error('Il file delle note non è leggibile.'); }
+  if (!j || j.app !== 'LexAgenda-note' || !Array.isArray(j.note)) throw new Error('Il file non è un file di note di LexAgenda.');
+  const ora = new Date().toISOString(), presenti = new Map((st.noteMobile || []).map(n => [n.id, n])); let nuove = 0;
+  for (const n of j.note.slice(0, 2000)) {
+    if (!n || !/^[\w-]{4,40}$/.test(String(n.id || '')) || !String(n.testo || '').trim()) continue;
+    const e = presenti.get(n.id), testoN = String(n.testo).slice(0, 4000), fid = n.fascicoloId && fasc(n.fascicoloId) ? n.fascicoloId : '';
+    if (!e) { await db.doc('noteMobile/' + n.id).set({ testo: testoN, fascicoloId: fid, creata: String(n.creata || ora), stato: 'nuova', ricevuta: ora }); nuove++; }
+    else if ((e.stato || 'nuova') === 'nuova' && (e.testo !== testoN || (fid && e.fascicoloId !== fid && !e.sceltaManuale))) await db.doc('noteMobile/' + n.id).update({ testo: testoN, ...(fid && !e.sceltaManuale ? { fascicoloId: fid } : {}), rimossa: false });
+  }
+  /* una nota ancora da gestire che non c'è più nel file è stata cancellata dal telefono: si segnala, non si toglie */
+  const ids = new Set(j.note.map(n => n && n.id));
+  for (const e of (st.noteMobile || [])) if ((e.stato || 'nuova') === 'nuova' && !ids.has(e.id) && !e.rimossa) await db.doc('noteMobile/' + e.id).update({ rimossa: true });
+  return nuove;
+}
+async function controllaNoteTel(manuale) {
+  const T = st.noteTel; if (T.inCorso || !db) return; T.inCorso = true;
+  try {
+    const testo = await testoNoteTel(true);
+    if (testo === undefined) { T.errore = 'Collega la cartella dello studio (Impostazioni › Cartella dello studio) per ricevere le note del telefono.'; T.file = false; }
+    else if (testo === null) { T.errore = 'Il file delle note non è ancora nella cartella dello studio: nell\'app scegli o crea «' + NOME_NOTE + '» nella stessa cartella di Drive del file dei dati.'; T.file = false; }
+    else { T.file = true; T.errore = ''; T.letto = new Date().toISOString(); if (testo.trim()) { const n = await importaNoteTel(testo); if (manuale) toast(n ? (n === 1 ? '1 nota nuova dal telefono' : n + ' note nuove dal telefono') : 'Nessuna nota nuova'); } else if (manuale) toast('Nessuna nota nel file'); }
+  } catch (e) { T.errore = (e && e.message) || 'Lettura delle note non riuscita.'; if (manuale) toast(T.errore); }
+  T.inCorso = false; if (st.view === 'note') render();
+}
+let timerNoteTel = null;
+function pianificaNoteTel() { clearInterval(timerNoteTel); setTimeout(() => controllaNoteTel(false), 6000); timerNoteTel = setInterval(() => controllaNoteTel(false), 60000); }
+const titoloDaNota = t => { const r = String(t || '').replace(/\s+/g, ' ').trim(); const p = r.split(/(?<=[.;!?])\s/)[0] || r; return (p.length > 8 ? p : r).slice(0, 200); };
+const segnaNota = (id, stato, azione) => db.doc('noteMobile/' + id).update({ stato, azione: azione || '', gestita: new Date().toISOString() });
+function vNoteTel() {
+  const T = st.noteTel, tutte = (st.noteMobile || []).slice().sort((a, b) => String(b.creata).localeCompare(String(a.creata)));
+  const nuove = tutte.filter(n => (n.stato || 'nuova') === 'nuova'), fatte = tutte.filter(n => (n.stato || 'nuova') !== 'nuova');
+  const lista = T.filtro === 'gestite' ? fatte : nuove;
+  const opz = id => st.fascicoli.filter(f => f.stato !== 'archiviato').sort((a, b) => String(a.cliente).localeCompare(String(b.cliente), 'it')).map(f => `<option value="${f.id}" ${f.id === id ? 'selected' : ''}>${esc(f.cliente || '—')}${f.controparte ? ' c. ' + esc(f.controparte) : ''} · RG ${esc(f.rg)}</option>`).join('');
+  const carta = n => {
+    const f = n.fascicoloId ? fasc(n.fascicoloId) : null, fatta = (n.stato || 'nuova') !== 'nuova';
+    return `<div class="sheet" style="gap:8px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="muted" style="font-size:13px">Scritta sul telefono il ${esc(fmt(String(n.creata).slice(0, 10)))} alle ${esc(new Date(n.creata).toTimeString().slice(0, 5))}</span>${fatta ? `<span class="pill ok">${n.stato === 'scartata' ? 'scartata' : 'gestita' + (n.azione ? ': ' + esc(n.azione) : '')}</span>` : n.rimossa ? '<span class="pill">cancellata dal telefono</span>' : ''}</div>
+      <div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(n.testo)}</div>
+      ${fatta ? `<div class="muted" style="font-size:13px">${f ? 'Fascicolo: ' + esc(f.cliente || '') + ' · RG ' + esc(f.rg) : ''}</div><div><button class="btn sm ghost" data-a="nm-ripristina" data-id="${n.id}" data-w>Rimetti da gestire</button></div>`
+      : `<label class="f"><span>Fascicolo</span><select data-nm-fasc="${n.id}"><option value="">— scegli il fascicolo —</option>${opz(n.fascicoloId)}</select></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm primary" data-a="nm-adempimento" data-id="${n.id}" data-w>Crea adempimento</button><button class="btn sm" data-a="nm-aggiorna" data-id="${n.id}" data-w title="Aggiunge la nota, con la data di oggi, alle note del fascicolo">Aggiorna il fascicolo</button><button class="btn sm" data-a="nm-evento" data-id="${n.id}" data-w>Registra evento</button><button class="btn sm ghost" data-a="nm-scarta" data-id="${n.id}" data-w>Scarta</button></div>`}</div>`;
+  };
+  return `<div class="stack"><div class="head"><div><div class="eyebrow">Dall'app del cellulare</div><h1>Note</h1><p class="muted" style="margin:4px 0 0;font-size:13px">Gli appunti scritti sul telefono arrivano qui: puoi farne un adempimento in agenda, aggiungerli alle note del fascicolo o registrare un evento.</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-a="nm-controlla">Controlla ora</button><button class="btn ghost" data-a="nm-file">Importa da file…</button></div></div>
+    ${T.errore ? `<p class="notice" style="margin:0">${esc(T.errore)}</p>` : T.letto ? `<p class="muted" style="margin:0;font-size:12.5px">File delle note letto alle ${esc(new Date(T.letto).toTimeString().slice(0, 5))}; si ricontrolla da solo ogni minuto.</p>` : ''}
+    <div class="tabs" role="group" aria-label="Filtra le note"><button data-a="nm-filtro" data-f="nuove" aria-pressed="${T.filtro !== 'gestite'}">Da gestire <span class="mono">${nuove.length}</span></button><button data-a="nm-filtro" data-f="gestite" aria-pressed="${T.filtro === 'gestite'}">Gestite <span class="mono">${fatte.length}</span></button></div>
+    ${lista.length ? lista.map(carta).join('') : `<div class="empty"><p>${T.filtro === 'gestite' ? 'Nessuna nota gestita.' : 'Nessuna nota da gestire. Le note scritte nell\'app del telefono compaiono qui appena il file si sincronizza.'}</p></div>`}</div>`;
+}
+document.addEventListener('change', async e => { const el = e.target && e.target.closest && e.target.closest('[data-nm-fasc]'); if (!el || !db) return; try { await db.doc('noteMobile/' + el.dataset.nmFasc).update({ fascicoloId: el.value, sceltaManuale: true }); } catch (er) {} });
+async function azioneNoteTel(a, el) {
+  const T = st.noteTel;
+  if (a === 'nm-filtro') { T.filtro = el.dataset.f; return render(); }
+  if (a === 'nm-controlla') return controllaNoteTel(true);
+  if (a === 'nm-file') {
+    const [f] = await sceltaFile('.json,application/json', false); if (!f) return;
+    try { const n = await importaNoteTel(await f.text()); toast(n ? n + (n === 1 ? ' nota importata' : ' note importate') : 'Nessuna nota nuova nel file'); } catch (e) { toast(e.message); } return;
+  }
+  const n = (st.noteMobile || []).find(z => z.id === el.dataset.id); if (!n) return;
+  if (a === 'nm-ripristina') { await db.doc('noteMobile/' + n.id).update({ stato: 'nuova', azione: '' }); return; }
+  if (a === 'nm-scarta') { await segnaNota(n.id, 'scartata'); return toast('Nota scartata'); }
+  const fid = (document.querySelector(`[data-nm-fasc="${n.id}"]`) || {}).value || n.fascicoloId;
+  if (!fid || !fasc(fid)) return toast('Scegli prima il fascicolo a cui riferire la nota.');
+  if (fid !== n.fascicoloId) { try { await db.doc('noteMobile/' + n.id).update({ fascicoloId: fid, sceltaManuale: true }); } catch (e) {} }
+  if (a === 'nm-adempimento') return formAdempimento(fid, { titolo: titoloDaNota(n.testo), nota: n.testo.length > 8 ? n.testo : '', onSaved: () => segnaNota(n.id, 'gestita', 'adempimento') });
+  if (a === 'nm-evento') return formEvento(fid, { descr: titoloDaNota(n.testo), onSaved: () => segnaNota(n.id, 'gestita', 'evento') });
+  if (a === 'nm-aggiorna') {
+    const f = fasc(fid), riga = `${fmt(oggi())} — ${String(n.testo).trim()}`;
+    try { await db.doc('fascicoli/' + fid).update({ note: (String(f.note || '').trim() ? String(f.note).trim() + '\n' : '') + riga }); await segnaNota(n.id, 'gestita', 'aggiornamento'); toast('Nota aggiunta al fascicolo'); }
+    catch (e) { toast(failMsg(e)); }
+  }
+}
+
+/* ---------- accesso con account (solo versione installata) ----------
+ * All'apertura si chiede email e password dell'account; l'accesso resta memorizzato su questo computer, quindi dopo un aggiornamento
+ * o una riapertura non viene richiesto di nuovo. L'account consegna la licenza e sa quanti computer la usano.
+ * I fascicoli non passano dal server: restano nella cartella dello studio. L'indirizzo del servizio arriva da versione.json:
+ * finché non è indicato, il programma si apre senza accesso. */
+const ACC_GIORNI_OFFLINE = 14;
+const accLeggi = () => { try { return JSON.parse(localStorage.getItem('lexagenda.accesso') || 'null'); } catch (e) { return null; } };
+const accScrivi = v => { try { v ? localStorage.setItem('lexagenda.accesso', JSON.stringify(v)) : localStorage.removeItem('lexagenda.accesso'); } catch (e) {} };
+function idDispositivo() {
+  try { let d = localStorage.getItem('lexagenda.dispositivo'); if (!d || d.length < 8) { d = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)); localStorage.setItem('lexagenda.dispositivo', d); } return d; }
+  catch (e) { return 'temporaneo-' + Math.random().toString(36).slice(2); }
+}
+const nomeDispositivo = () => { try { return localStorage.getItem('lexagenda.dispositivoNome') || ''; } catch (e) { return ''; } };
+async function urlAccount() {
+  let c = ''; try { c = localStorage.getItem('lexagenda.account.url') || ''; } catch (e) {}
+  if (c) { fetch(URL_AGGIORNAMENTI + '?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' }).then(r => r.json()).then(j => { const u = j && j.account && String(j.account.url || ''); try { if (u && /^https:\/\//.test(u)) localStorage.setItem('lexagenda.account.url', u.replace(/\/+$/, '')); else if (j && !u) localStorage.removeItem('lexagenda.account.url'); } catch (e) {} }).catch(() => {}); return c; }
+  try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch(URL_AGGIORNAMENTI + '?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store', signal: ctl.signal }); clearTimeout(t);
+    const j = await r.json(), u = j && j.account && String(j.account.url || '');
+    if (u && /^https:\/\//.test(u)) { const x = u.replace(/\/+$/, ''); try { localStorage.setItem('lexagenda.account.url', x); } catch (e) {} return x; }
+  } catch (e) {}
+  return '';
+}
+async function chiamaAccount(url, percorso, corpo) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 12000);
+  let r; try { r = await fetch(url + percorso, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), signal: ctl.signal, cache: 'no-store' }); }
+  catch (e) { clearTimeout(t); const er = new Error('Il servizio degli account non è raggiungibile: controlla la connessione a internet.'); er.rete = true; throw er; }
+  clearTimeout(t);
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (!r.ok) { const er = new Error(j.errore || 'Errore ' + r.status); er.stato = r.status; er.dati = j; throw er; }
+  return j;
+}
+async function applicaAccount(r, S) {
+  const nuovo = { ...(S || {}), email: r.email, nome: r.nome || '', ultimo: Date.now() }; if (r.sessione) nuovo.sessione = r.sessione;
+  accScrivi(nuovo);
+  if (r.licenza && db) { try { const sn = await db.doc('impostazioni/licenza').get(), d = sn.exists ? sn.data() : {}; if (d.token !== r.licenza) { await db.doc('impostazioni/licenza').set({ ...d, token: r.licenza }); } } catch (e) {} }
+  return nuovo;
+}
+async function portaAccesso() {
+  if (!(window.claude && window.claude.locale)) return true;
+  const url = await urlAccount(); if (!url) return true;
+  const S = accLeggi();
+  if (S && S.sessione && S.email) {
+    try { await applicaAccount(await chiamaAccount(url, '/sessione', { email: S.email, sessione: S.sessione, dispositivo: { id: idDispositivo() } }), S); return true; }
+    catch (e) {
+      if (e.rete && S.ultimo && Date.now() - S.ultimo < ACC_GIORNI_OFFLINE * 864e5) return true;   /* senza internet si lavora comunque, per un po' */
+      if (!e.rete) accScrivi({ email: S.email });
+    }
+  }
+  return schermataAccesso(url, (S && S.email) || '');
+}
+function schermataAccesso(url, emailIniziale) {
+  return new Promise(ok => {
+    const el = document.createElement('div'); el.id = 'accesso';
+    el.style.cssText = 'position:fixed;inset:0;z-index:100000;background:var(--bg);display:grid;place-items:center;padding:16px;overflow:auto';
+    el.innerHTML = `<form class="sheet" style="gap:12px;width:min(420px,100%);margin:auto" id="acc-form" autocomplete="on"><style>#acc-form input{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface,#fff);color:var(--ink);width:100%;box-sizing:border-box}</style>
+      <div><div class="eyebrow">LexAgenda</div><h1 style="margin:2px 0 0;font-size:24px">Accedi</h1><p class="muted" style="margin:6px 0 0;font-size:13px">Con l'account dello studio ritrovi la licenza su questo computer. I fascicoli restano nella cartella dello studio.</p></div>
+      <label class="f"><span>Email</span><input id="acc-email" type="email" autocomplete="username" required value="${esc(emailIniziale)}"></label>
+      <label class="f"><span>Password</span><input id="acc-pw" type="password" autocomplete="current-password" required></label>
+      <label class="f"><span>Nome di questo computer</span><input id="acc-nome" type="text" maxlength="40" placeholder="es. Studio, Casa, Portatile" value="${esc(nomeDispositivo())}"></label>
+      <p id="acc-err" class="notice" style="margin:0" hidden role="alert"></p><div id="acc-disp" style="display:grid;gap:6px" hidden></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn primary" type="submit" id="acc-vai">Accedi</button><span class="muted" style="font-size:12px">Non hai l'account? ${esc(CONTATTI_VENDITA.nome)}, ${esc(CONTATTI_VENDITA.tel)}</span></div></form>`;
+    document.body.appendChild(el);
+    const err = (t, disp) => { const e = $('#acc-err'); e.textContent = t || ''; e.hidden = !t; const d = $('#acc-disp'); d.hidden = !disp; d.innerHTML = disp ? '<span class="muted" style="font-size:13px">Computer collegati: scegli quello da scollegare.</span>' + disp.map(x => `<button type="button" class="btn sm" data-sost="${esc(x.id)}">Scollega «${esc(x.nome || 'Computer')}»${x.ultimo ? ' · ultimo accesso ' + esc(String(x.ultimo).slice(0, 10).split('-').reverse().join('/')) : ''} e accedi qui</button>`).join('') : ''; };
+    const entra = async sostituisci => {
+      const email = $('#acc-email').value.trim(), password = $('#acc-pw').value, nome = $('#acc-nome').value.trim() || 'Computer';
+      if (!email || !password) return err('Inserisci email e password.');
+      $('#acc-vai').disabled = true; err('');
+      try {
+        const r = await chiamaAccount(url, '/login', { email, password, dispositivo: { id: idDispositivo(), nome }, ...(sostituisci ? { sostituisci } : {}) });
+        try { localStorage.setItem('lexagenda.dispositivoNome', nome); } catch (e) {}
+        await applicaAccount(r, null); el.remove(); ok(true);
+      } catch (e) { $('#acc-vai').disabled = false; err(e.message || 'Accesso non riuscito.', e.stato === 409 && e.dati && e.dati.dispositivi); }
+    };
+    $('#acc-form').addEventListener('submit', ev => { ev.preventDefault(); entra(''); });
+    $('#acc-disp').addEventListener('click', ev => { const b = ev.target.closest('[data-sost]'); if (b) entra(b.dataset.sost); });
+    setTimeout(() => { const i = emailIniziale ? $('#acc-pw') : $('#acc-email'); if (i) i.focus(); }, 50);
+  });
+}
+function sezioneAccount() {
+  const S = accLeggi(); if (!(window.claude && window.claude.locale) || !S || !S.sessione) return '';
+  return `<div class="sheet" style="gap:10px" id="sez-account"><div><div class="eyebrow">Programma</div><h2 style="font-size:18px">Account</h2></div>
+    <dl class="firma-dl"><dt>Accesso come</dt><dd>${esc(S.nome ? S.nome + ' · ' : '')}${esc(S.email)}</dd><dt>Questo computer</dt><dd>${esc(nomeDispositivo() || 'Computer')}</dd></dl>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-a="acc-password">Cambia password</button><button class="btn sm ghost" data-a="acc-esci">Esci da questo computer</button></div>
+    <p class="muted" style="margin:0;font-size:12px">Uscendo, questo computer viene scollegato dall'account e al prossimo avvio richiederà di nuovo email e password. I fascicoli non vengono toccati.</p></div>`;
+}
+async function azioneAccount(a) {
+  const S = accLeggi(), url = await urlAccount(); if (!S || !url) return;
+  if (a === 'acc-esci') {
+    if (!await confermaAcc('Uscire da questo computer? Al prossimo avvio serviranno di nuovo email e password.')) return;
+    try { await chiamaAccount(url, '/esci', { email: S.email, sessione: S.sessione, dispositivo: { id: idDispositivo() } }); } catch (e) {}
+    accScrivi({ email: S.email }); location.reload(); return;
+  }
+  if (a === 'acc-password') {
+    modal(`<form class="stack" id="acc-pwf"><div><div class="eyebrow">Account</div><h2>Cambia password</h2></div>
+      <label class="f"><span>Password attuale</span><input id="acc-p0" type="password" autocomplete="current-password" required></label>
+      <label class="f"><span>Nuova password (almeno 8 caratteri)</span><input id="acc-p1" type="password" autocomplete="new-password" minlength="8" required></label>
+      <p id="acc-pe" class="notice" style="margin:0" hidden></p>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn ghost" data-a="chiudi">Annulla</button><button class="btn primary" type="submit">Cambia password</button></div></form>`);
+    $('#acc-pwf').addEventListener('submit', async ev => {
+      ev.preventDefault(); const pe = $('#acc-pe'); pe.hidden = true;
+      try { await chiamaAccount(url, '/password', { email: S.email, sessione: S.sessione, dispositivo: { id: idDispositivo() }, password: $('#acc-p0').value, nuova: $('#acc-p1').value }); chiudi(); toast('Password cambiata: gli altri computer dovranno accedere di nuovo'); }
+      catch (e) { pe.textContent = e.message; pe.hidden = false; }
+    });
+  }
+}
+
+const confermaAcc = t => new Promise(ok => { modal(`<div class="stack"><p style="margin:0">${esc(t)}</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn ghost" id="cn-no">Annulla</button><button class="btn primary" id="cn-si">Esci</button></div></div>`); $('#cn-no').onclick = () => { chiudi(); ok(false); }; $('#cn-si').onclick = () => { chiudi(); ok(true); }; });
 async function azioneLicenza(a) {
   if (a === 'lic-file') {
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.txt,text/plain';
@@ -12498,6 +12709,8 @@ document.addEventListener('click', async e => {
   if (a === 'cal-pda') return formCalendarioPda();
   if (a.startsWith('cal-')) return azioneCalPda(a, el);
   if (a.startsWith('lic-')) return azioneLicenza(a);
+  if (a.startsWith('acc-')) return azioneAccount(a);
+  if (a.startsWith('nm-')) return azioneNoteTel(a, el);
   if (a.startsWith('gc-')) return azioneGoogle(a, el);
   if (a.startsWith('cd-') || a === 'ics-scarica') return azioneCalDav(a, el);
   if (a.startsWith('atto-')) return azioneAtto(a, el);
@@ -12564,6 +12777,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal
   const user = await window.claude.use('user');
   if (user && user.can) { try { const c = await user.can('data.write'); if (c === false) canWrite = false; } catch (e) {} }
   downloads = await window.claude.use('downloads');
+  await portaAccesso();
   avviaCartella();
   window.addEventListener('lexagenda-errore-archivio', () => toast('Non riesco a salvare i dati su questo dispositivo (spazio pieno o navigazione privata). Usa «Salva ora» nella cartella dello studio.'));
   const sub = (col, key) => db.collection(col).onSnapshot(snap => {
@@ -12589,6 +12803,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal
   db.doc('impostazioni/eliminati').onSnapshot(snap => { const d = snap.exists ? snap.data() : {}; st.eliminati = d.ids || []; st.eliminatiRg = d.chiavi || []; st.eliminatiUid = d.uidPda || []; if (st.fascicoliRaw) { st.fascicoli = st.fascicoliRaw.filter(f => !st.eliminati.includes(f.id)); render(); } }, () => {});
   db.collection('modelli').onSnapshot(snap => { st.modelli = snap.docs.map(d => ({ id: d.id, ...d.data() })); MOD_CACHE.clear(); registraModelli(); render(); }, () => {});
   db.collection('anticipazioni').onSnapshot(snap => { st.anticipazioni = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {});
+  db.collection('noteMobile').onSnapshot(snap => { st.noteMobile = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); pianificaBackup(); }, () => {});
+  pianificaNoteTel();
   db.collection('fatture').onSnapshot(snap => { st.fatture = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {});
   db.collection('calcoli').onSnapshot(snap => { st.calcoli = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {});
   db.doc('impostazioni/studio').onSnapshot(snap => { if (snap.exists && snap.data().intestazione) st.studio.intestazione = snap.data().intestazione; }, () => {});
