@@ -10,13 +10,13 @@
     "data": "2026-12-03",
     "note": "Nuova scheda Note: scrivi appunti nell'app del telefono e dal computer li trasformi in adempimenti, aggiornamenti del fascicolo o eventi; ricerca nella Posta; «Compila dagli atti» parte dalla cartella del fascicolo.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "b08def54371e408cf4aabac8b2ccc86e48877c144caaa36da918794170221ed4"
+    "sha256": "f72a6e6d6c6b12c9f0de4544332b17ef92b49815a6e3f305cc10e3543295bf2e"
   },
   "html": {
     "agenteMin": "0.10.22",
     "versione": "1.2.24",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "301baef92e0ab794989598bffb98a55e7fbfc75707ed106b088e186bd9205132"
+    "sha256": "4ba992af0852e74e64b5015e6927f0f6847b6b414019206dcb2669c1c28b1909"
   },
   "apk": {
     "versionCode": 152,
