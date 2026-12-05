@@ -946,7 +946,30 @@ mark.mod-campo { background: color-mix(in srgb, var(--accent) 16%, transparent);
 .fdoc-az { display: flex; gap: 4px; }
 .fdoc-az button { all: unset; cursor: pointer; min-width: 30px; height: 26px; display: grid; place-items: center; border-radius: 4px; font-size: 16px; line-height: 1; }
 .fdoc-az button:hover, .fdoc-az button:focus-visible { background: rgba(255,255,255,.25); }
-.fdoc-corpo { flex: 1; min-height: 0; overflow: auto; background: var(--sunk); padding: 8px; }
+.fdoc-corpo { flex: 1; min-height: 0; min-width: 0; overflow: auto; background: var(--sunk); padding: 8px; }
+.fdoc-sotto { flex: 1; min-height: 0; display: flex; }
+.fdoc-banda { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 6px 12px; font-size: 13px; background: var(--surface); border-bottom: 1px solid var(--line); border-left: 4px solid var(--line); }
+.fdoc-banda.ok { border-left-color: var(--ok); } .fdoc-banda.err { border-left-color: var(--crit); }
+.fdoc-banda[hidden], .fdoc-firme[hidden] { display: none; }
+.fdoc-banda .btn { margin-left: auto; }
+.fdoc-firme { flex: 0 0 min(310px, 46%); overflow: auto; border-left: 1px solid var(--line); background: var(--surface); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.fdoc-firme h3 { margin: 0; font-size: 14px; }
+.fdoc-firme .firma-dl { grid-template-columns: minmax(0, 1fr); } .fdoc-firme .firma-dl dt { margin-top: 4px; font-size: 12px; }
+.fdoc-az button[data-f="fi"] { padding: 0 8px; font-size: 13px; font-weight: 600; }
+.pf-ov { position: fixed; inset: 0; z-index: 50; background: rgb(0 0 0 / .55); display: grid; place-items: center; padding: 12px; }
+.pf-box { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; width: min(920px, 100%); height: min(94vh, 100%); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 40px rgb(0 0 0 / .4); }
+.pf-top { padding: 10px 14px 4px; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.pf-top .muted { font-size: 13px; }
+.pf-nav { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 6px 14px 10px; }
+.pf-pag { font-size: 13px; }
+.pf-area { flex: 1; min-height: 0; overflow: auto; background: var(--sunk); padding: 12px; text-align: center; }
+.pf-pg { position: relative; display: inline-block; touch-action: none; }
+.pf-pg canvas { display: block; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .3); }
+.pf-sig { position: absolute; box-sizing: border-box; border: 2px solid var(--accent); background: rgb(30 70 140 / .14); color: #0c2a5c; cursor: move; display: flex; align-items: center; padding: 2px 6px; overflow: hidden; touch-action: none; text-align: left; line-height: 1.25; }
+.pf-sig:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pf-sig span { pointer-events: none; overflow: hidden; }
+.pf-res { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; background: var(--accent); }
+
 .fdoc-corpo canvas { display: block; width: 100%; margin: 0 auto 8px; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .25); }
 .fdoc-corpo img { max-width: 100%; display: block; margin: 0 auto; }
 .fdoc-corpo pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; font: 13px/1.5 var(--f-data); }
@@ -5956,15 +5979,44 @@ const dockDoc = () => { let d = $('#fdoc-dock'); if (!d) { d = document.createEl
 function scaricaFile(file) { const url = URL.createObjectURL(file), a = document.createElement('a'); a.href = url; a.download = file.name || 'documento'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000); }
 async function finestraDocumento(file, nome) {
   nome = nome || file.name || 'Documento';
-  const tipo = file && file.elenco ? 'elenco' : /\.pdf$/i.test(nome) || file.type === 'application/pdf' ? 'pdf' : /\.(png|jpe?g|gif|webp|bmp)$/i.test(nome) || /^image\//.test(file.type) ? 'img' : /\.(txt|csv|xml|eml|html?|json|md|log)$/i.test(nome) || /^text\//.test(file.type) ? 'txt' : 'altro';
+  /* firme: busta .p7m (si apre il documento contenuto), PDF firmato PAdES, XML firmato */
+  let infoFirma = null, nomeTipo = nome;
+  if (!(file && file.elenco) && file.size < 60e6) {
+    try {
+      const raw = new Uint8Array(await file.arrayBuffer());
+      if (/\.(p7m|p7s)$/i.test(nome) || (raw[0] === 0x30 && !/\.(pdf|xml|png|jpe?g|gif|webp|txt|csv|eml|html?)$/i.test(nome))) {
+        infoFirma = await analizzaFirma(raw, nome);
+        const dentro = await contenutoP7m(raw);
+        if (dentro) {
+          nomeTipo = nome.replace(/(\.p7m)+$/i, '');
+          if (dentro[0] === 0x25 && dentro[1] === 0x50 && dentro[2] === 0x44 && dentro[3] === 0x46 && !/\.pdf$/i.test(nomeTipo)) nomeTipo += '.pdf';
+          file = new File([dentro], nomeTipo, { type: /\.pdf$/i.test(nomeTipo) ? 'application/pdf' : '' });
+        }
+      } else if (/\.(pdf|xml)$/i.test(nome)) infoFirma = await analizzaFirma(raw, nome);
+    } catch (e) { infoFirma = null; }
+  }
+  const conFirme = !!(infoFirma && infoFirma.tipo && infoFirma.firme && infoFirma.firme.length);
+  const tipo = file && file.elenco ? 'elenco' : /\.pdf$/i.test(nomeTipo) || file.type === 'application/pdf' ? 'pdf' : /\.(png|jpe?g|gif|webp|bmp)$/i.test(nomeTipo) || /^image\//.test(file.type) ? 'img' : /\.(txt|csv|xml|eml|html?|json|md|log)$/i.test(nomeTipo) || /^text\//.test(file.type) ? 'txt' : 'altro';
   const w = document.createElement('div'); w.className = 'fdoc'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Documento ' + nome);
-  const L = Math.min(Math.round(innerWidth * 0.5), 760), off = (FDOC.aperte.size % 6) * 28, l = Math.max(8, innerWidth - L - 24 - off);
+  const L = Math.min(Math.round(innerWidth * (conFirme ? 0.64 : 0.5)), conFirme ? 1040 : 760), off = (FDOC.aperte.size % 6) * 28, l = Math.max(8, innerWidth - L - 24 - off);
   Object.assign(w.style, { left: l + 'px', top: (120 + off) + 'px', width: Math.min(L, innerWidth - 16) + 'px', height: Math.max(240, Math.round(innerHeight * 0.72)) + 'px', zIndex: String(++FDOC.z) });
-  w.innerHTML = '<div class="fdoc-bar"><span class="fdoc-nome"></span><span class="fdoc-az">' + (tipo === 'pdf' ? '<button type="button" data-f="zm" title="Riduci lo zoom" aria-label="Riduci lo zoom">A\u2212</button><button type="button" data-f="zp" title="Aumenta lo zoom" aria-label="Aumenta lo zoom">A+</button>' : '') + '<button type="button" data-f="min" title="Riduci a icona" aria-label="Riduci a icona">\u2013</button><button type="button" data-f="max" title="Ingrandisci o ripristina" aria-label="Ingrandisci o ripristina">\u25A1</button><button type="button" data-f="x" title="Chiudi" aria-label="Chiudi">\u00D7</button></span></div><div class="fdoc-corpo"></div>';
+  w.innerHTML = '<div class="fdoc-bar"><span class="fdoc-nome"></span><span class="fdoc-az">' + (conFirme ? '<button type="button" data-f="fi" title="Mostra o nascondi il pannello delle firme" aria-label="Pannello firme">\u270D Firme</button>' : '') + (tipo === 'pdf' ? '<button type="button" data-f="zm" title="Riduci lo zoom" aria-label="Riduci lo zoom">A\u2212</button><button type="button" data-f="zp" title="Aumenta lo zoom" aria-label="Aumenta lo zoom">A+</button>' : '') + '<button type="button" data-f="min" title="Riduci a icona" aria-label="Riduci a icona">\u2013</button><button type="button" data-f="max" title="Ingrandisci o ripristina" aria-label="Ingrandisci o ripristina">\u25A1</button><button type="button" data-f="x" title="Chiudi" aria-label="Chiudi">\u00D7</button></span></div><div class="fdoc-banda" hidden></div><div class="fdoc-sotto"><div class="fdoc-corpo"></div><aside class="fdoc-firme" hidden aria-label="Pannello firme"></aside></div>';
   w.querySelector('.fdoc-nome').textContent = nome; w.querySelector('.fdoc-nome').title = nome;
   document.body.appendChild(w); FDOC.aperte.add(w);
   const corpo = w.querySelector('.fdoc-corpo'), bar = w.querySelector('.fdoc-bar');
   let url = null, chip = null, ro = null, prec = null, zoom = 1, giro = 0, pdf = null;
+  if (conFirme) {
+    const banda = w.querySelector('.fdoc-banda'), pann = w.querySelector('.fdoc-firme');
+    const err = infoFirma.firme.some(z => esitoFirma(z)[0] === 'err');
+    const genere = { CAdES: 'Busta firmata (.p7m)', PAdES: 'PDF firmato (PAdES)', XAdES: 'XML firmato (XAdES)' }[infoFirma.tipo] || 'Documento firmato';
+    banda.className = 'fdoc-banda ' + (err ? 'err' : 'ok'); banda.hidden = false;
+    const sp = document.createElement('span'); sp.textContent = (err ? '\u26A0 ' : '\u2713 ') + genere + ' \u00B7 ' + (sintesiFirma(infoFirma) || 'firma presente');
+    const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'btn sm'; bt.textContent = 'Pannello firme'; bt.dataset.f = 'fi';
+    banda.replaceChildren(sp, bt);
+    pann.innerHTML = '<h3>Firme del documento</h3>' + htmlFirma(infoFirma, nome);
+    pann.hidden = L < 480;
+    w.addEventListener('click', e => { const b = e.target.closest('[data-f="fi"]'); if (b) pann.hidden = !pann.hidden; });
+  }
   const porta = () => { w.style.zIndex = String(++FDOC.z); };
   w.addEventListener('pointerdown', porta);
   const chiudiF = () => { if (ro) ro.disconnect(); if (url) URL.revokeObjectURL(url); if (chip) chip.remove(); w.remove(); FDOC.aperte.delete(w); };
@@ -5999,7 +6051,7 @@ async function finestraDocumento(file, nome) {
   return w;
 }
 /* elenco dei documenti del fascicolo, in una finestra: si cerca, si apre ogni file (anche in sola lettura) e si resta nel fascicolo */
-const TIPI_VISIBILI = /\.(pdf|png|jpe?g|gif|webp|txt|eml|html?|xml|csv)$/i;
+const TIPI_VISIBILI = /\.(pdf|p7m|png|jpe?g|gif|webp|txt|eml|html?|xml|csv)$/i;
 async function elencoNellaFinestra(corpo, f) {
   corpo.textContent = 'Leggo la cartella…';
   if (!st.docs[f.id] || !st.docs[f.id].files || (!st.docs[f.id].files.length && !st.docs[f.id].err)) { try { await caricaDocs(f); } catch (e) {} }
@@ -6038,10 +6090,10 @@ async function apriDoc(fid, percorso) {
 /* scelta del documento da consultare: dal fascicolo di riferimento, se ha la cartella collegata, oppure dal computer */
 async function scegliDocumentoDaConsultare(f) {
   f = f || (st.view === 'fascicolo' ? fasc(st.fid) : fascCalc());
-  const daComputer = async () => { const [file] = await sceltaFile('.pdf,.png,.jpg,.jpeg,.gif,.webp,.txt,.eml,.html,.htm,.xml,.csv', false); if (file) finestraDocumento(file); };
+  const daComputer = async () => { const [file] = await sceltaFile('.pdf,.p7m,.png,.jpg,.jpeg,.gif,.webp,.txt,.eml,.html,.htm,.xml,.csv', false); if (file) finestraDocumento(file); };
   if (f && cartellaFascOk(f)) {
     if (!st.docs[f.id] || !st.docs[f.id].files || (!st.docs[f.id].files.length && !st.docs[f.id].err)) { try { await caricaDocs(f); } catch (e) {} }
-    const l = ((st.docs[f.id] || {}).files || []).filter(x => /\.(pdf|png|jpe?g|gif|webp|txt|eml|html?|xml|csv)$/i.test(x.nome));
+    const l = ((st.docs[f.id] || {}).files || []).filter(x => /\.(pdf|p7m|png|jpe?g|gif|webp|txt|eml|html?|xml|csv)$/i.test(x.nome));
     if (l.length) {
       modal(`<div class="stack"><div><div class="eyebrow">Consulta documento</div><h2>Documenti di ${esc(f.cliente || 'questo fascicolo')}</h2></div>
         <div class="roll" style="max-height:50vh;overflow:auto">${l.map((x, i) => `<button class="row" type="button" data-fd="${i}" style="text-align:left"><span class="stripe"></span><span><span class="t">${esc(x.percorso)}</span><span class="m"><span>${pesoFile(x.size)}</span></span></span></button>`).join('')}</div>
@@ -9768,7 +9820,7 @@ document.addEventListener('change', e => { const k = e.target && e.target.datase
 applicaAspetto();
 
 /* ---------- aggiornamenti: avviso di nuova versione (nessuna installazione automatica) ---------- */
-const VERSIONE_APP = '1.2.23';
+const VERSIONE_APP = '1.2.24';
 const URL_AGGIORNAMENTI = 'https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/versione.json';
 st.agg = { dati: null, agente: '', stato: '', nascosti: [] };
 /* «Più tardi» vale solo fino alla chiusura del programma: alla riapertura l'avviso ricompare */
@@ -10022,7 +10074,7 @@ function descrCert(c) { const sc = c.scadenza ? ' · scade il ' + fmt(c.scadenza
 /* ---------- PAdES: PDF con la firma incorporata (ETSI.CAdES.detached) ---------- */
 const PADES_BYTE = 12000;
 const cercaByte = (b, s, da = 0) => { const n = s.length; outer: for (let i = da; i <= b.length - n; i++) { for (let j = 0; j < n; j++) if (b[i + j] !== s.charCodeAt(j)) continue outer; return i; } return -1; };
-async function padesPredisponi(bytes, titolare = '') {
+async function padesPredisponi(bytes, titolare = '', pos = null) {
   if (cercaByte(bytes, '/ByteRange') >= 0) throw new Error('Il PDF contiene già una firma: aggiungerne un\'altra in PAdES lo invaliderebbe. Usa il formato CAdES (.p7m).');
   const L = await caricaPdfLib(), N = L.PDFName;
   let doc; try { doc = await L.PDFDocument.load(bytes, { updateMetadata: false }); } catch (e) { throw new Error('Non riesco a leggere il PDF per la firma PAdES: ' + (e.message || e) + ' Usa il formato CAdES (.p7m).'); }
@@ -10032,9 +10084,11 @@ async function padesPredisponi(bytes, titolare = '') {
   const sig = ctx.obj({ Type: 'Sig', Filter: 'Adobe.PPKLite', SubFilter: 'ETSI.CAdES.detached', ByteRange: [0, N.of('**********'), N.of('**********'), N.of('**********')], Contents: L.PDFHexString.of('0'.repeat(PADES_BYTE * 2)), M: L.PDFString.of(dataPdf) });
   if (titolare) sig.set(N.of('Name'), L.PDFHexString.fromText(titolare));
   const sigRef = ctx.register(sig);
-  const widget = ctx.obj({ Type: 'Annot', Subtype: 'Widget', FT: 'Sig', Rect: [0, 0, 0, 0], V: sigRef, T: L.PDFString.of('Firma1'), F: 132, P: pagine[0].ref });
+  const pgFirma = pos ? (pagine[Math.max(0, Math.min(pagine.length - 1, (pos.pagina || 1) - 1))]) : pagine[0];
+  const widget = ctx.obj({ Type: 'Annot', Subtype: 'Widget', FT: 'Sig', Rect: pos ? pos.rect.map(n => Math.round(n * 100) / 100) : [0, 0, 0, 0], V: sigRef, T: L.PDFString.of('Firma1'), F: 132, P: pgFirma.ref });
+  if (pos) widget.set(N.of('AP'), ctx.obj({ N: await aspettoFirma(L, doc, titolare, pos) }));
   const wRef = ctx.register(widget);
-  pagine[0].node.addAnnot(wRef);
+  pgFirma.node.addAnnot(wRef);
   let acro = doc.catalog.lookupMaybe(N.of('AcroForm'), L.PDFDict);
   if (!acro) { acro = ctx.obj({ Fields: [] }); doc.catalog.set(N.of('AcroForm'), ctx.register(acro)); }
   acro.set(N.of('SigFlags'), L.PDFNumber.of(3));
@@ -10057,6 +10111,86 @@ async function padesPredisponi(bytes, titolare = '') {
     const f = out.slice(); for (let i = 0; i < hex.length; i++) f[ini + 1 + i] = hex.charCodeAt(i); return f;
   } };
 }
+/* riquadro visibile della firma: nome del titolare e data, disegnato nel punto scelto (anche su pagine ruotate) */
+async function aspettoFirma(L, doc, titolare, pos) {
+  const f = await doc.embedFont(L.StandardFonts.Helvetica), fb = await doc.embedFont(L.StandardFonts.HelveticaBold);
+  const ok = t => { try { f.encodeText(t); return true; } catch (e) { return false; } };
+  const pul = t => { let x = String(t || '').replace(/\s+/g, ' ').trim(); if (ok(x)) return x; x = x.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); return ok(x) ? x : x.replace(/[^\x20-\x7e]/g, '?'); };
+  const d = new Date(), z = n => String(n).padStart(2, '0');
+  const righe = [['Firmato digitalmente da', f], [pul(titolare) || 'titolare non indicato', fb], ['Data: ' + z(d.getDate()) + '/' + z(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()), f]];
+  const sw = Math.max(40, pos.sw), sh = Math.max(20, pos.sh);
+  let fs = Math.min(11, (sh - 6) / 3.7);
+  while (fs > 3.5 && righe.some(([t, fn]) => fn.widthOfTextAtSize(t, fs) > sw - 10)) fs -= 0.25;
+  const lh = fs * 1.28, alto = lh * 3, y0 = (sh + alto) / 2 - fs * 0.95;
+  const num = n => (Math.round(n * 100) / 100).toString();
+  let c = 'q 0.96 0.97 1 rg 0 0 ' + num(sw) + ' ' + num(sh) + ' re f Q q 0.1 0.25 0.5 RG 0.8 w 0.4 0.4 ' + num(sw - 0.8) + ' ' + num(sh - 0.8) + ' re S Q 0.05 0.15 0.35 rg\n';
+  righe.forEach(([t, fn], i) => { c += 'BT /' + (fn === fb ? 'F2' : 'F1') + ' ' + num(fs) + ' Tf 5 ' + num(y0 - i * lh) + ' Td ' + fn.encodeText(t).toString() + ' Tj ET\n'; });
+  const M = { 0: [1, 0, 0, 1, 0, 0], 90: [0, 1, -1, 0, 0, 0], 180: [-1, 0, 0, -1, 0, 0], 270: [0, -1, 1, 0, 0, 0] }[pos.rot || 0] || [1, 0, 0, 1, 0, 0];
+  const ctx = doc.context;
+  return ctx.register(ctx.stream(c, { Type: 'XObject', Subtype: 'Form', FormType: 1, BBox: [0, 0, sw, sh], Matrix: M, Resources: { Font: { F1: f.ref, F2: fb.ref } } }));
+}
+/* scelta del punto della firma: la pagina del PDF si vede intera, il riquadro si trascina e si ridimensiona */
+async function scegliPosizioneFirma(dati, titolare, precedente) {
+  const lib = await caricaPdfjs();
+  const pdf = await lib.getDocument({ data: dati.slice(), isEvalSupported: false }).promise;
+  return new Promise(ok => {
+    const ov = document.createElement('div'); ov.className = 'pf-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Scegli il punto della firma');
+    ov.innerHTML = '<div class="pf-box"><div class="pf-top"><b>Dove vuoi la firma?</b><span class="muted">Trascina il riquadro nel punto che preferisci, oppure tocca la pagina. Per ingrandirlo trascina l\u2019angolo in basso a destra. Con le frecce della tastiera lo sposti di poco.</span></div>'
+      + '<div class="pf-nav"><button type="button" class="btn sm" data-p="prec">\u2039 Pagina precedente</button><span class="pf-pag" aria-live="polite"></span><button type="button" class="btn sm" data-p="succ">Pagina successiva \u203A</button><span style="flex:1"></span><button type="button" class="btn sm" data-p="ann">Annulla</button><button type="button" class="btn sm primary" data-p="ok">Usa questo punto</button></div>'
+      + '<div class="pf-area"><div class="pf-pg"><canvas></canvas><div class="pf-sig" tabindex="0" role="img" aria-label="Riquadro della firma"><span></span><i class="pf-res" title="Ingrandisci"></i></div></div></div></div>';
+    document.body.appendChild(ov);
+    const area = ov.querySelector('.pf-area'), pgEl = ov.querySelector('.pf-pg'), cv = ov.querySelector('canvas'), sig = ov.querySelector('.pf-sig'), pag = ov.querySelector('.pf-pag');
+    const tit = String(titolare || '').trim();
+    sig.querySelector('span').textContent = 'Firmato digitalmente da ' + (tit || 'titolare') ;
+    const S = { pagina: precedente && precedente.pagina <= pdf.numPages ? precedente.pagina : pdf.numPages, fx: precedente ? precedente.fx : 0.7, fy: precedente ? precedente.fy : 0.9, fw: precedente ? precedente.fw : 0.34, vp: null, pg: null, s: 1 };
+    const RAP = 0.3;
+    const chiudiTutto = r => { document.removeEventListener('keydown', tasti, true); giro = -1; try { ro.disconnect(); clearTimeout(ro.t); } catch (e) {} ov.remove(); ok(r); setTimeout(() => { try { pdf.destroy(); } catch (e) {} }, 400); };
+    const box = () => { const W = S.vp.width, H = S.vp.height; const bw = Math.min(W, Math.max(60, S.fw * W)), bh = bw * RAP; const cx = Math.max(bw / 2, Math.min(W - bw / 2, S.fx * W)), cy = Math.max(bh / 2, Math.min(H - bh / 2, S.fy * H)); return { bw, bh, x: cx - bw / 2, y: cy - bh / 2, cx, cy }; };
+    const mostra = () => {
+      if (!S.vp) return; const b = box(); S.fx = b.cx / S.vp.width; S.fy = b.cy / S.vp.height;
+      Object.assign(sig.style, { left: b.x + 'px', top: b.y + 'px', width: b.bw + 'px', height: b.bh + 'px', fontSize: Math.max(7, Math.min(14, b.bh * 0.26)) + 'px' });
+    };
+    let giro = 0;
+    const disegna = async () => {
+      if (giro < 0) return; const mio = ++giro; pag.textContent = 'Pagina ' + S.pagina + ' di ' + pdf.numPages;
+      ov.querySelector('[data-p=prec]').disabled = S.pagina <= 1; ov.querySelector('[data-p=succ]').disabled = S.pagina >= pdf.numPages;
+      const pg = await pdf.getPage(S.pagina); if (mio !== giro) return;
+      const v1 = pg.getViewport({ scale: 1 }), s = Math.max(260 / v1.width, Math.min((area.clientWidth - 28) / v1.width, (area.clientHeight - 28) / v1.height, 1.6)), dpr = Math.min(2, window.devicePixelRatio || 1);
+      const vp = pg.getViewport({ scale: s }), vpr = pg.getViewport({ scale: s * dpr });
+      cv.width = Math.round(vpr.width); cv.height = Math.round(vpr.height); cv.style.width = vp.width + 'px'; cv.style.height = vp.height + 'px';
+      S.pg = pg; S.vp = vp; S.s = s; mostra();
+      try { await pg.render({ canvasContext: cv.getContext('2d'), viewport: vpr }).promise; } catch (e) {}
+    };
+    ov.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; const a = b.dataset.p;
+      if (a === 'ann') return chiudiTutto(null);
+      if (a === 'prec' && S.pagina > 1) { S.pagina--; disegna(); }
+      if (a === 'succ' && S.pagina < pdf.numPages) { S.pagina++; disegna(); }
+      if (a === 'ok') { if (!S.vp) return; const b2 = box(), v = S.vp, [p1, q1] = v.convertToPdfPoint(b2.x, b2.y), [p2, q2] = v.convertToPdfPoint(b2.x + b2.bw, b2.y + b2.bh);
+        chiudiTutto({ pagina: S.pagina, pagine: pdf.numPages, rect: [Math.min(p1, p2), Math.min(q1, q2), Math.max(p1, p2), Math.max(q1, q2)], sw: b2.bw / S.s, sh: b2.bh / S.s, rot: ((S.pg.rotate % 360) + 360) % 360, fx: S.fx, fy: S.fy, fw: b2.bw / v.width }); } });
+    /* tocco sulla pagina: il riquadro si porta lì */
+    pgEl.addEventListener('pointerdown', e => {
+      if (e.target.closest('.pf-sig') || !S.vp) return; const r = cv.getBoundingClientRect();
+      S.fx = (e.clientX - r.left) / r.width; S.fy = (e.clientY - r.top) / r.height; mostra();
+    });
+    /* trascinamento e ridimensionamento */
+    sig.addEventListener('pointerdown', e => {
+      if (e.button > 0 || !S.vp) return; e.preventDefault(); e.stopPropagation(); sig.setPointerCapture(e.pointerId);
+      const ridim = !!e.target.closest('.pf-res'), x0 = e.clientX, y0 = e.clientY, f0 = { fx: S.fx, fy: S.fy, fw: S.fw }, b0 = box();
+      const muovi = ev => { const dx = ev.clientX - x0, dy = ev.clientY - y0, W = S.vp.width, H = S.vp.height;
+        if (ridim) { S.fw = Math.max(0.12, Math.min(0.9, (b0.bw + dx) / W)); const nb = S.fw * W; S.fx = (b0.x + nb / 2) / W; S.fy = (b0.y + nb * RAP / 2) / H; }
+        else { S.fx = f0.fx + dx / W; S.fy = f0.fy + dy / H; }
+        mostra(); };
+      const fine = () => { sig.removeEventListener('pointermove', muovi); sig.removeEventListener('pointerup', fine); sig.removeEventListener('pointercancel', fine); };
+      sig.addEventListener('pointermove', muovi); sig.addEventListener('pointerup', fine); sig.addEventListener('pointercancel', fine);
+    });
+    sig.addEventListener('keydown', e => { const p = e.shiftKey ? 0.05 : 0.01, m = { ArrowLeft: [-p, 0], ArrowRight: [p, 0], ArrowUp: [0, -p], ArrowDown: [0, p] }[e.key]; if (m) { e.preventDefault(); S.fx += m[0]; S.fy += m[1]; mostra(); } });
+    function tasti(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); chiudiTutto(null); } }
+    document.addEventListener('keydown', tasti, true);
+    const ro = new ResizeObserver(() => { clearTimeout(ro.t); ro.t = setTimeout(disegna, 200); }); ro.observe(area);
+    disegna().then(() => sig.focus({ preventScroll: true }));
+  });
+}
+const descrizionePosizione = p => { if (!p) return ''; const v = p.fy < 0.34 ? 'in alto' : p.fy > 0.66 ? 'in basso' : 'al centro', o = p.fx < 0.34 ? 'a sinistra' : p.fx > 0.66 ? 'a destra' : (v === 'al centro' ? '' : 'al centro'); return 'Pagina ' + p.pagina + ' di ' + p.pagine + ' \u00B7 ' + [v, o].filter(Boolean).join(' '); };
 const nomeFirmato = (rel, fmt) => fmt === 'pades' ? rel.replace(/\.pdf$/i, '') + ' - firmato.pdf' : rel + '.p7m';
 const FIRMA_FMT_KEY = 'lexagenda.firma.formato';
 const formatoFirma = () => { try { const v = cfgFirma().formato; return v === 'pades' ? 'pades' : 'cades'; } catch (e) { return 'cades'; } };
@@ -10074,6 +10208,8 @@ async function firmaConAgente({ titolo, nomeFile, leggi, salva, dopo, st0, fasci
   const certi = S.certificati.filter(c => c.firma !== false || S.certificati.length === 1);
   if (!certi.length) { modal(`<div class="stack"><div><div class="eyebrow">Firma digitale</div><h2>Nessuna firma trovata</h2></div><p style="margin:0">Windows non vede nessun certificato di firma. Inserisci la smart card nel lettore (o la chiavetta USB), attendi che Windows la riconosca e riprova.</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-a="chiudi">Chiudi</button><button class="btn primary" id="fa-riprova">Riprova</button></div></div>`); $('#fa-riprova').addEventListener('click', () => { chiudi(); firmaConAgente({ titolo, nomeFile, leggi, salva, dopo }); }); return true; }
   const pdfOk = /\.pdf$/i.test(nomeFile), fmtIniz = pdfOk ? formatoFirma() : 'cades';
+  let visIniz = true; try { visIniz = cfgFirma().visibile !== 'no'; } catch (e) {}
+  let posFirma = null;
   let ricordato = ''; try { ricordato = localStorage.getItem(FIRMA_CERT_KEY) || ''; } catch (e) {}
   const sel = certi.find(c => c.id === ricordato) ? ricordato : certi[0].id;
   modal(`<div class="stack"><div><div class="eyebrow">Firma digitale</div><h2>${esc(titolo)}</h2></div>
@@ -10082,23 +10218,42 @@ async function firmaConAgente({ titolo, nomeFile, leggi, salva, dopo, st0, fasci
     <div class="stack" style="gap:6px"><div class="eyebrow">Formato della firma</div>
       <label style="display:flex;gap:8px;align-items:flex-start;font-size:14px"><input type="radio" name="fa-f" value="cades" ${fmtIniz === 'cades' ? 'checked' : ''}><span><b>CAdES</b> · file <span class="mono">.p7m</span> (busta firmata), il formato più usato per il deposito telematico</span></label>
       <label style="display:flex;gap:8px;align-items:flex-start;font-size:14px;${pdfOk ? '' : 'opacity:.55'}"><input type="radio" name="fa-f" value="pades" ${fmtIniz === 'pades' ? 'checked' : ''} ${pdfOk ? '' : 'disabled'}><span><b>PAdES</b> · lo stesso PDF con la firma incorporata, si apre subito${pdfOk ? '' : ' (solo per i file PDF non ancora firmati)'}</span></label></div>
+    <div class="stack" id="fa-asp" style="gap:6px;${fmtIniz === 'pades' ? '' : 'display:none'}"><div class="eyebrow">Aspetto della firma nel PDF</div>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-size:14px"><input type="radio" name="fa-v" value="si" ${visIniz ? 'checked' : ''}><span><b>Visibile</b> · un riquadro con nome e data nel punto che scegli <button type="button" class="btn sm" id="fa-pos" style="margin-left:6px">Scegli il punto…</button> <span id="fa-pos-t" class="muted" style="font-size:13px"></span></span></label>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-size:14px"><input type="radio" name="fa-v" value="no" ${visIniz ? '' : 'checked'}><span><b>Non visibile</b> · la firma si vede solo nel pannello firme del lettore PDF</span></label></div>
     <p class="muted" style="margin:0;font-size:13px">Premendo «Firma» Windows aprirà la finestra per il PIN della smart card. LexAgenda non vede mai il PIN. Per gli atti del processo telematico sono ammessi entrambi i formati.</p>
     <div id="fa-esito"></div>
     <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn" data-a="chiudi" id="fa-chiudi">Annulla</button><button class="btn primary" id="fa-firma">Firma</button></div></div>`);
+  const titolareScelto = () => { const idc = (document.querySelector('input[name="fa-c"]:checked') || {}).value, cs = certi.find(c => c.id === idc); return cs ? cs.titolare : ''; };
+  const mostraAspetto = () => { const pa = (document.querySelector('input[name="fa-f"]:checked') || {}).value === 'pades' && pdfOk; $('#fa-asp').style.display = pa ? '' : 'none'; };
+  document.querySelectorAll('input[name="fa-f"]').forEach(r => r.addEventListener('change', mostraAspetto));
+  const scegliPunto = async () => {
+    const esito = $('#fa-esito');
+    try {
+      const dati = await leggi();
+      if (cercaByte(dati, '/ByteRange') >= 0) throw new Error('Il PDF contiene già una firma: aggiungerne un\'altra in PAdES lo invaliderebbe. Usa il formato CAdES (.p7m).');
+      const r = await scegliPosizioneFirma(dati, titolareScelto(), posFirma);
+      if (r) { posFirma = r; $('#fa-pos-t').textContent = descrizionePosizione(r); $('#fa-pos').textContent = 'Cambia punto…'; esito.innerHTML = ''; }
+      return !!r;
+    } catch (e) { esito.innerHTML = `<p class="notice" style="margin:0">${esc((e && e.message) || 'Non riesco a mostrare il documento.')}</p>`; return false; }
+  };
+  $('#fa-pos').addEventListener('click', scegliPunto);
   $('#fa-firma').addEventListener('click', async ev => {
     const btn = ev.target, id = (document.querySelector('input[name="fa-c"]:checked') || {}).value, esito = $('#fa-esito');
     if (!id) return;
+    const vuolePades = (document.querySelector('input[name="fa-f"]:checked') || {}).value === 'pades' && pdfOk, visibile = (document.querySelector('input[name="fa-v"]:checked') || {}).value !== 'no';
+    if (vuolePades && visibile && !posFirma) { await scegliPunto(); if (posFirma) esito.innerHTML = '<p class="notice" style="margin:0">Punto scelto. Premi «Firma» per procedere.</p>'; return; }
     btn.disabled = true; btn.textContent = 'In attesa del PIN…'; esito.innerHTML = '<p class="notice" style="margin:0">Inserisci il PIN nella finestra di Windows (se non la vedi, controlla la barra delle applicazioni).</p>';
     try {
       try { localStorage.setItem(FIRMA_CERT_KEY, id); } catch (e) {}
       const fmt = (document.querySelector('input[name="fa-f"]:checked') || {}).value === 'pades' && pdfOk ? 'pades' : 'cades';
-      if (pdfOk) { const c0 = cfgFirma(); c0.formato = fmt; salvaCfgFirma(c0); }
+      if (pdfOk) { const c0 = cfgFirma(); c0.formato = fmt; c0.visibile = visibile ? 'si' : 'no'; salvaCfgFirma(c0); }
       const dati = await leggi(); const inB64 = u => { let b = ''; for (let i = 0; i < u.length; i += 0x8000) b += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(b); };
       const daBytes = t => { const bin = atob(t), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
       let finale;
       if (fmt === 'pades') {
         if (!(S.funzioni || []).includes('distaccata')) throw new Error('Per la firma PAdES serve il programma LexAgenda Posta aggiornato: reinstallalo con il nuovo file di installazione, oppure scegli CAdES.');
-        const cs = certi.find(c => c.id === id), pre = await padesPredisponi(dati, cs ? cs.titolare : '');
+        const cs = certi.find(c => c.id === id), pre = await padesPredisponi(dati, cs ? cs.titolare : '', visibile ? posFirma : null);
         const r = await mcp.callTool(SRV, 'firma_p7m', { certificato: id, dati: inB64(pre.dati), distaccata: true });
         finale = pre.inserisci(daBytes(r.payload.p7m));
       } else {
@@ -10109,6 +10264,7 @@ async function firmaConAgente({ titolo, nomeFile, leggi, salva, dopo, st0, fasci
       let info = null; try { info = await analizzaFirma(finale, nomeSalvato); } catch (e) {}
       esito.innerHTML = `<p class="notice" style="margin:0 0 8px"><b>Documento firmato</b> (${fmt === 'pades' ? 'PAdES' : 'CAdES'}) e salvato come <span class="mono" style="overflow-wrap:anywhere">${esc(nomeSalvato)}</span>.</p>${info && info.tipo ? htmlFirma(info, nomeSalvato) : ''}`;
       const fine = document.createElement('span'); fine.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap';
+      { const bv = document.createElement('button'); bv.className = 'btn'; bv.textContent = 'Apri con il pannello firme'; bv.onclick = () => finestraDocumento(new File([finale], nomeSalvato), nomeSalvato); fine.appendChild(bv); }
       if (fascicolo) { const bo = document.createElement('button'); bo.className = 'btn'; bo.textContent = 'Apri nella cartella'; bo.onclick = () => apriNellaCartella(fascicolo, nomeSalvato); fine.appendChild(bo); }
       fine.appendChild(Object.assign(document.createElement('button'), { className: 'btn primary', textContent: 'Fatto', onclick: chiudi }));
       btn.replaceWith(fine); $('#fa-chiudi').hidden = true;

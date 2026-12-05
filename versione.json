@@ -1,8 +1,8 @@
 {
   "app": {
-    "versione": "1.2.23",
-    "data": "2026-12-03",
-    "note": "Nuova scheda Note: scrivi appunti nell'app del telefono e dal computer li trasformi in adempimenti, aggiornamenti del fascicolo o eventi; ricerca nella Posta; «Compila dagli atti» parte dalla cartella del fascicolo.",
+    "versione": "1.2.24",
+    "data": "2026-12-05",
+    "note": "Firma digitale: i file .p7m si aprono con il pannello delle firme; la firma PAdES può essere visibile nel punto del documento che scegli.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
@@ -10,13 +10,13 @@
     "data": "2026-12-03",
     "note": "Nuova scheda Note: scrivi appunti nell'app del telefono e dal computer li trasformi in adempimenti, aggiornamenti del fascicolo o eventi; ricerca nella Posta; «Compila dagli atti» parte dalla cartella del fascicolo.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "6c6528e373458716cb4ca7b310643e90d2e9a1ac778fc7ee5080d061e15b43da"
+    "sha256": "b08def54371e408cf4aabac8b2ccc86e48877c144caaa36da918794170221ed4"
   },
   "html": {
     "agenteMin": "0.10.22",
-    "versione": "1.2.23",
+    "versione": "1.2.24",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "305395ff5caf925f3c3173e299005924ca429db4f8d32d1e6c33304961d40fef"
+    "sha256": "301baef92e0ab794989598bffb98a55e7fbfc75707ed106b088e186bd9205132"
   },
   "apk": {
     "versionCode": 152,
