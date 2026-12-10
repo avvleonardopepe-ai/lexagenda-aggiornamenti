@@ -2,21 +2,21 @@
   "app": {
     "versione": "1.2.28",
     "data": "2026-12-10",
-    "note": "Collegamento a Google Calendar: scadenze, udienze, adempimenti e mediazioni in un calendario «LexAgenda» con promemoria. Fascicoli ordinabili per scadenza.",
+    "note": "Strumenti di calcolo: tutti quelli del programma Windows, con menu a tendina. Adempimenti e mediazioni/negoziazioni si inseriscono anche dall'app. Eliminata la scheda Note.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.10.23",
+    "versione": "0.11.1",
     "data": "2026-12-10",
-    "note": "Note dal telefono più sicure: se Drive crea una copia del file delle note («LexAgenda - note (1).json») vengono lette tutte e unite, e la scheda Note mostra quali file ha letto e quante note contengono.",
+    "note": "Riceve dal telefono adempimenti, mediazioni e negoziazioni. «Apri cartella» mostra la cartella collegata come in Esplora file. Eventi e adempimenti accettano allegati (dalla cartella, dal computer, trascinando).",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "946e06ce53b6689a19df54d557e3be120b05ea3b7bf8041f7fae2c2296a2b5ef"
+    "sha256": "541bf403e99ad8bd7308db4c1de38e51f1cb770658756ec6c510b54d6e913a67"
   },
   "html": {
     "agenteMin": "0.10.22",
     "versione": "1.2.28",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "a0a1cbbbf797cb8d8345541cc7aeb109b80ce72e31c1ca36acdd064b59c7b5f4"
+    "sha256": "98e8d5b353ee182c6bd2d80c3be93cf5cdf020074134bfb438f1a1bdbd1d06e9"
   },
   "apk": {
     "versionCode": 173,
