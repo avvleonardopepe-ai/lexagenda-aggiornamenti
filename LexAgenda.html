@@ -12216,36 +12216,54 @@ async function importaNoteTel(testo) {
     if (s0.stato !== vuole) { patch.stato = vuole; patch.chiusaIl = x.fatta ? q : null; aggiornate++; }
     await db.doc('scadenze/' + x.id).update(patch);
   }
-  /* adempimenti, mediazioni e negoziazioni inseriti dall'app: si registrano una sola volta (l'elenco degli identificativi già ricevuti sta in impostazioni/inseritiMobile) */
-  let inseriti = 0;
+  /* adempimenti, mediazioni e negoziazioni inseriti o modificati dall'app: ogni operazione si registra una sola volta (gli identificativi già ricevuti stanno in impostazioni/inseritiMobile) */
+  let inseriti = 0, modificati = 0;
   const lista = Array.isArray(j.nuovi) ? j.nuovi.slice(0, 500) : [];
   if (lista.length) {
     let giaIds = []; try { const sn = await db.doc('impostazioni/inseritiMobile').get(); giaIds = sn.exists ? (sn.data().ids || []) : []; } catch (e) {}
     const gia = new Set(giaIds), nuoviIds = [], T = (v, n) => String(v == null ? '' : v).slice(0, n), D = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '', H = v => /^\d{2}:\d{2}$/.test(String(v || '')) ? String(v) : '';
+    const fidOk = d => d.fascicoloId && (st.fascicoli || []).some(x => x.id === d.fascicoloId) ? d.fascicoloId : '';
+    const mkAdem = d => { const fid = fidOk(d); return { titolo: T(d.titolo, 200).trim(), data: D(d.data), ora: H(d.ora), categoria: T(d.categoria, 30) || 'altro', priorita: ['urgente', 'importante', 'ordinaria'].includes(d.priorita) ? d.priorita : 'ordinaria', nota: T(d.nota, 1000), fascicoloId: fid, libero: !fid, daAdempimenti: !!fid }; };
+    const mkMed = d => { const neg = d.tipo === 'negoziazione'; return { tipo: neg ? 'negoziazione' : 'mediazione', rispostaEntro: neg ? D(d.rispostaEntro) : '', termine: neg ? D(d.termine) : '', oggetto: T(d.oggetto, 250).trim(), istante: T(d.istante, 200), chiamata: T(d.chiamata, 200), organismo: T(d.organismo, 200), numero: T(d.numero, 60), data: D(d.data), ora: H(d.ora), stato: MED_STATI.some(x => x[0] === d.stato) ? d.stato : (D(d.data) ? 'fissata' : 'da-fissare'), fascicoloId: fidOk(d), note: T(d.note, 800), aggiornato: ora }; };
+    const derivate = async (doc, id) => {
+      const neg = doc.tipo === 'negoziazione', et = neg ? 'Negoziazione assistita' : 'Mediazione';
+      const voci = [['m', et + ': incontro' + (doc.organismo && !neg ? ' (' + doc.organismo + ')' : ''), doc.data, 'incontro', neg ? 'd.l. 132/2014' : 'd.lgs. 28/2010', 'data del primo incontro' + (doc.ora ? ', ore ' + doc.ora : '')]];
+      if (neg) voci.push(['r', "Negoziazione assistita: risposta all'invito", doc.rispostaEntro, 'adempimento', 'art. 4 d.l. 132/2014', "entro 30 giorni dalla ricezione dell'invito; il silenzio equivale a rifiuto"], ['t', "Negoziazione assistita: termine per l'accordo", doc.termine, 'adempimento', 'art. 2 d.l. 132/2014', 'termine pattuito (non inferiore a un mese né superiore a tre)']);
+      for (const [k, titolo, data, tipo, norma, calc] of voci) {
+        const rif = db.doc('scadenze/' + k + id); let es = null; try { const sn = await rif.get(); es = sn.exists ? sn.data() : null; } catch (e) {}
+        if (data && medAperta(doc)) { if (!es) await rif.set({ fascicoloId: doc.fascicoloId || id, mediazioneId: id, titolo, data, tipo, norma, calcolo: [calc], provvisoria: false, comparizione: false, stato: 'aperta', creato: new Date().toISOString() }); else if (es.stato === 'aperta') await rif.update({ fascicoloId: doc.fascicoloId || id, titolo, data, norma, calcolo: [calc] }); }
+        else if (es && es.stato === 'aperta') await rif.delete();
+      }
+    };
     for (const n of lista) {
       if (!n || !/^[\w-]{4,60}$/.test(String(n.id || '')) || !n.dati || typeof n.dati !== 'object' || gia.has(n.id)) continue;
-      const d = n.dati, fid = d.fascicoloId && (st.fascicoli || []).some(x => x.id === d.fascicoloId) ? d.fascicoloId : '', creato = T(n.creato, 40) || ora;
+      const creato = T(n.creato, 40) || ora;
+      if (n.op === 'mod') {
+        if (!/^[\w-]{4,60}$/.test(String(n.ref || '')) || !['scadenze', 'mediazioni'].includes(n.coll)) continue;
+        const rif = db.doc(n.coll + '/' + n.ref); let es = null; try { const sn = await rif.get(); es = sn.exists ? sn.data() : null; } catch (e) {}
+        if (!es) continue;
+        const gi = (es.modMobile || []).concat([n.id]).slice(-30);
+        if (n.coll === 'scadenze') { const nd = mkAdem(n.dati); if (!nd.titolo || !nd.data || es.tipo !== 'adempimento') continue; await rif.update({ ...nd, modMobile: gi }); }
+        else { const nd = mkMed(n.dati); if (!nd.oggetto) continue; await rif.update({ ...nd, modMobile: gi }); await derivate({ ...es, ...nd }, n.ref); }
+        nuoviIds.push(n.id); modificati++; continue;
+      }
       if (n.coll === 'scadenze') {
-        if (!D(d.data) || !T(d.titolo, 200).trim()) continue;
+        const nd = mkAdem(n.dati); if (!nd.data || !nd.titolo) continue;
         if ((st.scadenze || []).some(z => z.id === n.id)) { nuoviIds.push(n.id); continue; }
-        await db.doc('scadenze/' + n.id).set({ titolo: T(d.titolo, 200).trim(), data: D(d.data), ora: H(d.ora), categoria: T(d.categoria, 30) || 'altro', priorita: ['urgente', 'importante', 'ordinaria'].includes(d.priorita) ? d.priorita : 'ordinaria', nota: T(d.nota, 1000), fascicoloId: fid, libero: !fid, daAdempimenti: !!fid, tipo: 'adempimento', stato: 'aperta', calcolo: [T((d.calcolo || [])[0], 200) || "inserito dall'app"], provvisoria: false, comparizione: false, inseritoDaApp: true, creato });
+        await db.doc('scadenze/' + n.id).set({ ...nd, tipo: 'adempimento', stato: 'aperta', calcolo: [T((n.dati.calcolo || [])[0], 200) || "inserito dall'app"], provvisoria: false, comparizione: false, inseritoDaApp: true, creato });
         nuoviIds.push(n.id); inseriti++;
       } else if (n.coll === 'mediazioni') {
-        if (!T(d.oggetto, 250).trim()) continue;
+        const doc = mkMed(n.dati); if (!doc.oggetto) continue;
         if ((st.mediazioni || []).some(z => z.id === n.id)) { nuoviIds.push(n.id); continue; }
-        const neg = d.tipo === 'negoziazione';
-        const doc = { tipo: neg ? 'negoziazione' : 'mediazione', rispostaEntro: neg ? D(d.rispostaEntro) : '', termine: neg ? D(d.termine) : '', oggetto: T(d.oggetto, 250).trim(), istante: T(d.istante, 200), chiamata: T(d.chiamata, 200), organismo: T(d.organismo, 200), numero: T(d.numero, 60), data: D(d.data), ora: H(d.ora), stato: MED_STATI.some(x => x[0] === d.stato) ? d.stato : (D(d.data) ? 'fissata' : 'da-fissare'), fascicoloId: fid, note: T(d.note, 800), aggiornato: ora, creato, inseritoDaApp: true };
-        await db.doc('mediazioni/' + n.id).set(doc);
-        const et = neg ? 'Negoziazione assistita' : 'Mediazione';
-        const voci = [['m', et + ': incontro' + (doc.organismo && !neg ? ' (' + doc.organismo + ')' : ''), doc.data, 'incontro', neg ? 'd.l. 132/2014' : 'd.lgs. 28/2010', 'data del primo incontro' + (doc.ora ? ', ore ' + doc.ora : '')]];
-        if (neg) voci.push(['r', "Negoziazione assistita: risposta all'invito", doc.rispostaEntro, 'adempimento', 'art. 4 d.l. 132/2014', "entro 30 giorni dalla ricezione dell'invito; il silenzio equivale a rifiuto"], ['t', "Negoziazione assistita: termine per l'accordo", doc.termine, 'adempimento', 'art. 2 d.l. 132/2014', 'termine pattuito (non inferiore a un mese né superiore a tre)']);
-        for (const [k, titolo, data, tipo, norma, calc] of voci) if (data && medAperta(doc)) await db.doc('scadenze/' + k + n.id).set({ fascicoloId: doc.fascicoloId || n.id, mediazioneId: n.id, titolo, data, tipo, norma, calcolo: [calc], provvisoria: false, comparizione: false, stato: 'aperta', creato: new Date().toISOString() });
+        await db.doc('mediazioni/' + n.id).set({ ...doc, creato, inseritoDaApp: true });
+        await derivate(doc, n.id);
         nuoviIds.push(n.id); inseriti++;
       }
     }
     if (nuoviIds.length) { try { await db.doc('impostazioni/inseritiMobile').set({ ids: [...new Set([...giaIds, ...nuoviIds])].slice(-1500), aggiornato: ora }); } catch (e) {} }
   }
   if (inseriti) toast(inseriti === 1 ? '1 inserimento dal telefono (adempimento o procedura)' : inseriti + ' inserimenti dal telefono');
+  if (modificati) toast(modificati === 1 ? '1 modifica dal telefono' : modificati + ' modifiche dal telefono');
   if (aggiornate) toast(aggiornate === 1 ? '1 scadenza aggiornata dal telefono' : aggiornate + ' scadenze aggiornate dal telefono');
   /* una nota ancora da gestire che non c'è più nel file è stata cancellata dal telefono: si segnala, non si toglie */
   const ids = new Set(j.note.map(n => n && n.id));
