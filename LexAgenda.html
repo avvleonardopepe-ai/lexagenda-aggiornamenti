@@ -4252,7 +4252,7 @@ function testoTermini() {
 }
 /* ---------- termini dal provvedimento: PDF caricato o file della cartella del fascicolo ---------- */
 st.calc.prov = null;
-const NUM_PAROLE = { due: 2, tre: 3, quattro: 4, cinque: 5, sei: 6, sette: 7, otto: 8, nove: 9, dieci: 10, dodici: 12, quindici: 15, venti: 20, venticinque: 25, trenta: 30, trentacinque: 35, quaranta: 40, quarantacinque: 45, cinquanta: 50, sessanta: 60, settanta: 70, ottanta: 80, novanta: 90, centoventi: 120, centocinquanta: 150, centottanta: 180 };
+const NUM_PAROLE = { un: 1, uno: 1, una: 1, due: 2, tre: 3, quattro: 4, cinque: 5, sei: 6, sette: 7, otto: 8, nove: 9, dieci: 10, undici: 11, dodici: 12, tredici: 13, quattordici: 14, quindici: 15, venti: 20, venticinque: 25, trenta: 30, trentacinque: 35, quaranta: 40, quarantacinque: 45, cinquanta: 50, sessanta: 60, settanta: 70, ottanta: 80, novanta: 90, centoventi: 120, centocinquanta: 150, centottanta: 180 };
 const NUM_PAROLE_RE = Object.keys(NUM_PAROLE).sort((a, b) => b.length - a.length).join('|');
 async function contenutoP7m(b) {
   if (b[0] !== 0x30) { try { const bin = atob(latin1(b).replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')); b = Uint8Array.from(bin, c => c.charCodeAt(0)); } catch (e) { return null; } }
@@ -4264,12 +4264,56 @@ function dateProvv(t) {
   const out = dateNelTesto(t); let m;
   const re = new RegExp(`\\b(\\d{1,2})\\s*°\\s*(${MESI_RE})\\s+(\\d{4})\\b`, 'gi');
   while ((m = re.exec(t))) { const iso = valida(+m[3], MESI.indexOf(m[2].toLowerCase()) + 1, +m[1]); if (iso) out.push({ iso, idx: m.index }); }
+  const re3 = /(?<![\d.\/\-])(\d{1,2})([\/.\-])(\d{1,2})\2(\d{2})(?!\d)/g;
+  while ((m = re3.exec(t))) { const iso = valida(2000 + +m[4], +m[3], +m[1]); if (iso && !out.some(o => Math.abs(o.idx - m.index) < 3)) out.push({ iso, idx: m.index }); }
+  out.sort((a, b) => a.idx - b.idx);
+  const re4 = new RegExp(`\\b(\\d{1,2})\\s*(?:°\\s*)?(${MESI_RE})\\b(?!\\s*(?:\\d{4}|\\d{2}\\b))`, 'gi'), senza = [];
+  while ((m = re4.exec(t))) { if (out.some(o => Math.abs(o.idx - m.index) < 2)) continue; senza.push({ g: +m[1], mm: MESI.indexOf(m[2].toLowerCase()) + 1, idx: m.index }); }
+  for (const z of senza) {
+    const prec = out.filter(o => o.idx < z.idx).pop() || out.find(o => o.idx > z.idx), anno = prec ? +prec.iso.slice(0, 4) : new Date().getFullYear(), iso = valida(anno, z.mm, z.g);
+    if (iso) out.push({ iso, idx: z.idx, inferita: true });
+  }
   return out.sort((a, b) => a.idx - b.idx);
 }
 function frase(t, i, j = i) {
   let a = Math.max(t.lastIndexOf('. ', i), t.lastIndexOf('; ', i), t.lastIndexOf(': ', i - 1)); a = a < 0 || i - a > 260 ? Math.max(0, i - 160) : a + 2;
   let b = t.slice(j).search(/(?<!\b(?:art|artt|c|cc|n|nn|p|pp|dott|dr|avv|sig|proc|cod|civ|cfr|ss|co|lett|reg|sez|ord|cpc|d|l|lgs|r|g))[.;](?=\s|$)/i); b = b < 0 || b > 260 ? Math.min(t.length, j + 200) : j + b + 1;
   return t.slice(a, b).trim();
+}
+function terminiRelativi(t, udIso) {
+  const out = [], visto = new Set();
+  const K = /\b(prima|antecedent\w*|precedent\w*|anteriormente|dopo|successiv\w*|seguent\w*)\s+(?:di\s+|dell['’]\s*|della\s+|dalla\s+|dall['’]\s*|alla\s+|all['’]\s*|rispetto\s+(?:all['’]\s*|alla\s+)|a\s+)?(?:la\s+|l['’]\s*)?(?:data\s+(?:dell['’]\s*|della\s+|di\s+)?)?(?:prossima\s+|suddett\w+\s+|predett\w+\s+|detta\s+|medesima\s+|stessa\s+|presente\s+)?(udienza|comparizione|discussione)/gi;
+  const numRe = new RegExp(`\\b(?:(\\d{1,3})|(${NUM_PAROLE_RE}))\\s*(?:\\(\\s*[^)]{1,30}\\)\\s*)?(giorni|giorno|gg\\.?|settimane|settimana|ore)\\s*(?:(?:liber\\w+|lavorativ\\w+|utili|pien\\w+|continuativ\\w+|di\\s+calendario)\\s*)*$`, 'i');
+  const SCOPO = /\b(?:note\s+(?:scritte|di\s+trattazione\s+scritta|di\s+trattazione|difensive|autorizzate)?|memori\w+(?:\s+(?:integrative|difensive|di\s+replica|istruttorie|conclusionali|illustrative|ex\s+art\.?\s*[\d\-\w]+))?|comparsa\s+conclusionale|comparse\s+conclusionali|conclusionali|repliche|document\w+|produzion\w+\s+\w+|osservazion\w+|istanz\w+(?:\s+\w+)?|notific\w+(?:\s+\w+)?|costituzion\w+|intimazion\w+(?:\s+\w+)?)/i, DEPOSITO = /\bdeposit\w+/i;
+  let m;
+  while ((m = K.exec(t))) {
+    const fine = m.index + m[0].length, before = t.slice(Math.max(0, m.index - 90), m.index), nm = numRe.exec(before);
+    let n = 0, liberi = false, lav = false, start = m.index;
+    if (nm) {
+      const v = nm[1] ? +nm[1] : NUM_PAROLE[nm[2].toLowerCase()], u = nm[3].toLowerCase();
+      n = /^sett/.test(u) ? v * 7 : /^ore/.test(u) ? Math.ceil(v / 24) : v; liberi = /liber/i.test(nm[0]); lav = /lavorativ|utili/i.test(nm[0]); start = m.index - before.length + nm.index;
+    } else if (/\bil\s+giorno\s*$/i.test(before)) { n = 1; start = m.index - (/\bil\s+giorno\s*$/i.exec(before)[0].length); }
+    else continue;
+    if (!n) continue;
+    const dir = /^(prima|antecedent|precedent|anteriorm)/i.test(m[1]) ? 'indietro' : 'avanti', fr = frase(t, start, fine), chiave = start + dir; if (visto.has(chiave)) continue; visto.add(chiave);
+    const dopo = t.slice(fine, fine + 90), dd = dateProvv(dopo).find(d => !/[.;]/.test(dopo.slice(0, d.idx)) && d.idx <= 40);
+    out.push({ n, dir, liberi, lav, scopo: (() => { const o = (SCOPO.exec(fr) || [''])[0].replace(/\s+/g, ' ').trim(); return o && DEPOSITO.test(fr) && /^(note|memori|comparsa|comparse|conclusional|repliche|document|osservazion|istanz|produzion)/i.test(o) ? 'deposito di ' + o : o; })(), base: dd ? dd.iso : udIso, haData: !!(dd || udIso), frase: fr });
+  }
+  return out;
+}
+function frasiDaControllare(t, coperte) {
+  const FORTE = /\b(note|memori[ae]|termin[ei]|perentori\w*|entro|almeno|deposit(?!at[oaie])\w*|trattazione\s+scritta|127[\s\-]?ter)\b/i, KEY = /\b(note|memori[ae]|deposit(?!at[oaie])\w*|termin[ei]|entro|almeno|perentori\w*|assegn\w*|conced\w*|comparsa|comparse|produzion\w*|trattazione\s+scritta|127[\s\-]?ter)\b/i, TERM = /\d|\b(udienza|giorni|giorno|mesi|settimane)\b/i, out = [];
+  for (let s of t.split(/(?<=[.;])\s+(?=[A-ZÀ-Ù«"(])/)) {
+    s = s.trim(); if (s.length < 25 || s.length > 700 || !KEY.test(s) || !(FORTE.test(s) || TERM.test(s))) continue;
+    if (coperte.some(c => c && (c.includes(s) || s.includes(c) || c.includes(s.slice(0, 40))))) continue;
+    out.push(s.length > 420 ? s.slice(0, 418) + '…' : s); if (out.length >= 8) break;
+  }
+  return out;
+}
+function avvisiProv(x) {
+  const a = (x.avvisi || []).map(v => `<p class="notice" style="margin:0">⚠ ${esc(v)}</p>`).join('');
+  const d = (x.daControllare || []).length ? `<details open><summary class="muted" style="cursor:pointer;font-size:13px">Altre frasi del provvedimento che potrebbero contenere un termine (${x.daControllare.length}): leggile prima di chiudere</summary>${x.daControllare.map(f => `<q class="prov-frase">${esc(f)}</q>`).join('')}</details>` : '';
+  return a + d;
 }
 function analizzaProvvedimento(testo) {
   const t = String(testo).replace(/ /g, ' ').replace(/-\s*\n\s*/g, '').replace(/\s*\n\s*/g, ' ').replace(/\s{2,}/g, ' ');
@@ -4284,9 +4328,9 @@ function analizzaProvvedimento(testo) {
     || (date.find(d => /verbale[^.]{0,30}udienza\s+(?:del|in\s+data)\s*$/i.test(prima(d, 60))) || {}).iso
     || (date.filter(d => /\b[A-Z][a-zà-ù]+(\s+[A-Z][a-zà-ù]+)?\s*,\s*(lì\s*)?$/.test(prima(d, 40))).pop() || {}).iso || '';
   const sopra = d => !dataProvv || d.iso > dataProvv;
-  const ud = date.find(d => sopra(d) && /(udienz\w*|rinvi\w*|differisc\w*|fiss\w*|anticip\w*|comparizione)[^.;]{0,90}$/i.test(prima(d, 130)) && !/(entro|sino al|fino al)\s*(il\s*)?$/i.test(prima(d, 20)));
-  const termini = [], scadenze = [], visti = new Set();
-  const reN = new RegExp(`(?:termin[ei]|entro)[^.;]{0,70}?(?:di|pari a|in|nei)?\\s*(?:giorni\\s+)?\\b(\\d{1,3}|${NUM_PAROLE_RE})\\b\\s*(?:\\(\\s*[\\w\\s]+\\s*\\)\\s*)?(giorni|gg\\.?|mesi)\\b`, 'gi');
+  const ud = date.find(d => sopra(d) && /(udienz\w*|rinvi\w*|differisc\w*|fiss\w*|anticip\w*|comparizione)[^.;]{0,90}$/i.test(prima(d, 130)) && !/(entro|sino al|fino al|non\s+oltre)\s*(il\s*)?$/i.test(prima(d, 20)));
+  const termini = [], scadenze = [], visti = new Set(), rel = terminiRelativi(t, ud ? ud.iso : ''), coperta = fr => rel.some(r => r.frase === fr || r.frase.includes(fr) || fr.includes(r.frase));
+  const reN = new RegExp(`(?:termin[ei]|entro)[^.;]{0,70}?(?:di|pari a|in|nei)?\\s*(?:giorni\\s+)?\\b(\\d{1,3}|${NUM_PAROLE_RE})\\b\\s*(?:\\(\\s*[\\w\\s]+\\s*\\)\\s*)?(giorni|giorno|gg\\.?|mesi)\\b`, 'gi');
   const reN2 = new RegExp(`(?:termin[ei]|entro)[^.;]{0,70}?\\b(giorni|gg\\.?|mesi)\\s+(\\d{1,3}|${NUM_PAROLE_RE})\\b(?:\\s*\\(\\s*[\\w\\s]+\\s*\\))?`, 'gi');
   const trovati = []; let m;
   while ((m = reN.exec(t))) trovati.push({ index: m.index, 0: m[0], 1: m[1], 2: m[2] });
@@ -4294,7 +4338,7 @@ function analizzaProvvedimento(testo) {
   trovati.sort((a, b) => a.index - b.index);
   for (m of trovati) {
     const n = /^\d+$/.test(m[1]) ? Number(m[1]) : NUM_PAROLE[m[1].toLowerCase()]; if (!n) continue;
-    const fr = frase(t, m.index, m.index + m[0].length); if (visti.has(fr)) continue; visti.add(fr);
+    const fr = frase(t, m.index, m.index + m[0].length); if (visti.has(fr) || coperta(fr)) continue; visti.add(fr);
     const dopo = t.slice(m.index + m[0].length, m.index + m[0].length + 200);
     const dec = (/\b(?:dalla|dal|dall['’]|da)\s+((?:comunicazione|notifica\w*|notificazione|deposito|pubblicazione|udienza|scadenza|lettura|presente|ricezione|data)[^,;.]{0,60}?)(?=\s+per\s|\s+e\s|\s+ai\s+fini|[,;.]|$)/i.exec(dopo) || [])[1] || '';
     const scopo = (/\b(per|ai fini|al fine di)\s+([^;.]{3,90}?)(?=\s+e\s+(?:rinvi|fiss|dispon|assegn|conced|invit|mand|ordin|riserv)|\s*[,;.]|$)/i.exec(dopo) || [])[0] || '';
@@ -4302,16 +4346,31 @@ function analizzaProvvedimento(testo) {
     termini.push({ n, unita: /^mes/i.test(m[2]) ? 'mesi' : 'giorni', dec: dec.trim(), scopo: scopo.trim(), ritroso, frase: fr });
   }
   for (const d of date) {
-    if (!/(entro|sino\s+al|fino\s+al|termine\s+(?:perentorio\s+)?(?:del|al|sino al|fino al))\s*(il\s*|giorno\s*)?$/i.test(prima(d, 45))) continue;
+    if (!/(entro|sino\s+al|fino\s+al|non\s+oltre|al\s+più\s+tardi|improrogabilmente|termine\s+(?:perentorio\s+)?(?:del|al|sino al|fino al))(?:\s+e\s+non\s+oltre)?\s*(?:(?:il|la)\s*)?(?:giorno|data)?\s*(?:del\s*|il\s*)?$/i.test(prima(d, 55))) continue;
     const fr = frase(t, d.idx); if (visti.has(fr + d.iso)) continue; visti.add(fr + d.iso);
     scadenze.push({ data: d.iso, scopo: ((/\b(per|ai fini|al fine di)\s+([^;.]{3,90}?)(?=\s+e\s+(?:rinvi|fiss|dispon|assegn|conced|invit|mand|ordin|riserv)|\s*[,;.]|$)/i.exec(t.slice(d.idx, d.idx + 200)) || /\b(per|ai fini)\s+([^;.]{3,90})$/i.exec(prima(d, 160)) || [])[0] || '').trim(), frase: fr });
   }
+  const avvisi = [], noteScritte = /note\s+(?:scritte|di\s+trattazione)|trattazione\s+scritta|127[\s\-]?ter/i.test(t);
+  if (ud && ud.inferita && !date.some(d => !d.inferita && d.iso === ud.iso)) avvisi.push(`Nel provvedimento la data dell'udienza non indica l'anno: ho ipotizzato il ${ud.iso.slice(0, 4)}. Controlla.`);
+  if (!ud && /udienza/i.test(t)) avvisi.push('Il testo parla di udienza ma non sono riuscito a individuarne la data: leggi il provvedimento e inseriscila a mano.');
+  if (rel.some(r => !r.haData)) avvisi.push('Ho trovato un termine calcolato rispetto all\'udienza ma non la data dell\'udienza: inseriscila a mano.');
+  if (ud && !rel.length && !termini.length && !scadenze.length) avvisi.push('Il provvedimento fissa un\'udienza ma non ho riconosciuto alcun termine collegato (note, memorie, deposito di documenti): leggi il testo con attenzione.');
+  if (noteScritte && !rel.length && !scadenze.length) avvisi.push('Il provvedimento prevede note scritte o trattazione scritta (art. 127-ter c.p.c.): cerca il termine di deposito, che può essere anteriore all\'udienza.');
+  const daControllare = frasiDaControllare(t, [...rel.map(r => r.frase), ...termini.map(z => z.frase), ...scadenze.map(z => z.frase), ud ? frase(t, ud.idx) : '']);
   return { tipo, rg: estraiRg(t), ufficio: (estraiUfficio(t, '') || {}).nome || '', giudice: estraiGiudice(t), dataProvv, udienza: ud ? ud.iso : '', fraseUdienza: ud ? frase(t, ud.idx) : '',
-    art171: /171[\s\-]?(bis|ter)/i.test(t), art189: /\b189\b|precisazione\s+delle\s+conclusioni|rimess\w*\s+(?:la\s+causa\s+)?in\s+decisione/i.test(t), semplificato: /281[\s\-]?(undecies|duodecies)|rito\s+semplificato/i.test(t), termini, scadenze, caratteri: t.length };
+    art171: /171[\s\-]?(bis|ter)/i.test(t), art189: /\b189\b|precisazione\s+delle\s+conclusioni|rimess\w*\s+(?:la\s+causa\s+)?in\s+decisione/i.test(t), semplificato: /281[\s\-]?(undecies|duodecies)|rito\s+semplificato/i.test(t), termini, scadenze, rel, noteScritte, avvisi, daControllare, caratteri: t.length };
 }
-const tagliaTitolo = s => { s = s.replace(/^(per|ai fini|al fine di)\s+/i, '').replace(/^(il|la|lo|i|gli|le|l['’])\s*/i, '').replace(/\s+/g, ' ').trim(); return s.length > 80 ? s.slice(0, 78).replace(/\s+\S*$/, '') + '…' : s; };
+const tagliaTitolo = s => { for (let k = 0; k < 4; k++) s = s.replace(/\s*\b(?:entro|e\s+non\s+oltre|non\s+oltre|sino\s+al|fino\s+al|il|al|la|del)\b\s*$/i, ''); s = s.replace(/^(per|ai fini|al fine di)\s+/i, '').replace(/^(il|la|lo|i|gli|le|l['’])\s*/i, '').replace(/\s+/g, ' ').trim(); return s.length > 80 ? s.slice(0, 78).replace(/\s+\S*$/, '') + '…' : s; };
 function proposteProvvedimento(x) {
   const P = [];
+  const dataTermine = (base, n, dir) => { try { const r = calcolaTermine(Object.assign({}, st.calc.t, { preset: 'libero', data: base, n, unita: 'giorni', dir, fissa: '', titolo: '' })); return r && r.voci && r.voci[0] ? r.voci[0].data : ''; } catch (e) { return ''; } };
+  (x.rel || []).forEach(r => {
+    const base = r.base || '', nn = r.liberi ? r.n + 1 : r.n, cap = r.scopo ? r.scopo.replace(/^./, c => c.toUpperCase()) : 'Termine',
+      titolo = `${cap}: ${r.n} ${r.n === 1 ? 'giorno' : 'giorni'}${r.liberi ? ' liberi' : ''} ${r.dir === 'indietro' ? 'prima dell\'udienza' : 'dopo l\'udienza'}`, d = base ? dataTermine(base, nn, r.dir) : '';
+    P.push({ etichetta: `${r.dir === 'indietro' ? 'Termine anticipato: ' : 'Termine dopo l\'udienza: '}${titolo}${base ? ` (${fmt(base)})` : ''}${d ? ` → entro il ${fmtG(d)}` : ''}`, anticipato: true, scade: d,
+      applica: { preset: 'libero', data: base, n: nn, unita: 'giorni', dir: r.dir, titolo },
+      nota: `${base ? `Calcolato dall'udienza del ${fmt(base)}.` : 'Inserisci la data dell\'udienza.'}${r.liberi ? ' Termine libero: ho contato un giorno in più, per prudenza.' : ''}${r.lav ? ' Il provvedimento parla di giorni lavorativi: LexAgenda conta giorni di calendario e anticipa se cade di festivo, verifica.' : ''}`, frase: r.frase });
+  });
   if (x.art171 && x.udienza) P.push({ etichetta: `Termini art. 171-ter (memorie integrative) dall'udienza del ${fmt(x.udienza)}`, applica: { preset: 'ev:decreto171bis', data: x.udienza }, frase: x.fraseUdienza });
   if (x.art189 && x.udienza) P.push({ etichetta: `Fase decisoria (art. 189): conclusioni, conclusionali e repliche dall'udienza del ${fmt(x.udienza)}`, applica: { preset: 'ev:decisione', data: x.udienza }, frase: x.fraseUdienza });
   if (x.semplificato && x.udienza) P.push({ etichetta: `Rito semplificato (art. 281-undecies) dall'udienza del ${fmt(x.udienza)}`, applica: { preset: 'ev:semplificato', data: x.udienza }, frase: x.fraseUdienza });
@@ -4319,7 +4378,7 @@ function proposteProvvedimento(x) {
   if (x.tipo === 'Decreto ingiuntivo') P.push({ etichetta: 'Opposizione a decreto ingiuntivo (40 giorni dalla notifica)', applica: { preset: 'ev:notificaDI', data: '' }, nota: 'Inserisci la data in cui il decreto è stato notificato.' });
   x.termini.forEach(z => {
     const sc = z.scopo.replace(/\s+/g, ' ').trim(), titolo = `Termine di ${z.n} ${z.unita}${sc ? ' ' + (sc.length > 90 ? sc.slice(0, 88).replace(/\s+\S*$/, '') + '…' : sc) : ''}`;
-    const base = /udienza/i.test(z.dec) && x.udienza ? x.udienza : x.dataProvv;
+    const base = (/udienza/i.test(z.dec) || z.ritroso) && x.udienza ? x.udienza : x.dataProvv;
     P.push({ etichetta: `${titolo}${z.dec ? ` – decorre ${/^dal|^dall|^da /i.test(z.dec) ? '' : 'dalla '}${z.dec}` : ''}`,
       applica: { preset: 'libero', data: base || '', n: z.n, unita: z.unita, dir: z.ritroso ? 'indietro' : 'avanti', titolo: titolo.replace(/^per per /, 'per ') },
       nota: base ? `Data di partenza impostata ${base === x.udienza && x.udienza !== x.dataProvv ? 'all\'udienza' : 'alla data del provvedimento'} (${fmt(base)}): correggila se il termine decorre dalla comunicazione o dalla notifica.` : 'Inserisci la data da cui decorre il termine.', frase: z.frase });
@@ -4368,8 +4427,9 @@ function bloccoProvvedimento() {
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="overflow-wrap:anywhere">${esc(P.nome)}</b><span style="margin-left:auto;display:flex;gap:6px">${P.upload && cartellaFascOk(f) && canWrite ? '<button class="btn sm" data-a="prov-salva">Salva nella cartella del fascicolo</button>' : ''}<button class="btn sm ghost" data-a="prov-chiudi">Chiudi</button></span></div>
       <dl class="firma-dl"><dt>Tipo</dt><dd>${esc(x.tipo)}</dd>${x.ufficio ? `<dt>Ufficio</dt><dd>${esc(x.ufficio)}</dd>` : ''}${x.rg ? `<dt>RG</dt><dd class="mono">${esc(x.rg)}</dd>` : ''}${x.giudice ? `<dt>Giudice</dt><dd>${esc(x.giudice)}</dd>` : ''}<dt>Data del provvedimento</dt><dd>${x.dataProvv ? esc(fmt(x.dataProvv)) : '<span class="muted">non trovata</span>'}</dd>${x.udienza ? `<dt>Udienza</dt><dd>${esc(fmt(x.udienza))}</dd>` : ''}</dl>
       ${rgDiverso ? `<p class="notice" style="margin:0">Attenzione: il provvedimento indica RG ${esc(x.rg)}, il fascicolo scelto è RG ${esc(f.rg)}.</p>` : ''}
-      ${P.proposte.length ? `<div class="eyebrow">Termini trovati – scegli quello da calcolare</div>${P.proposte.map((p, i) => `<div class="firma-card"><div style="display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap"><b style="flex:1;min-width:200px">${esc(p.etichetta)}</b><button class="btn sm primary" data-a="prov-usa" data-i="${i}">Usa</button></div>${p.nota ? `<span class="muted" style="font-size:13px">${esc(p.nota)}</span>` : ''}${p.frase ? `<q class="prov-frase">${esc(p.frase)}</q>` : ''}</div>`).join('')}`
+      ${P.proposte.length ? `<div class="eyebrow">Termini trovati – scegli quello da calcolare</div>${P.proposte.map((p, i) => `<div class="firma-card"><div style="display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap"><b style="flex:1;min-width:200px">${p.anticipato ? '⚠ ' : ''}${esc(p.etichetta)}${p.scade ? ` <span class="muted" style="font-weight:400">(${(g => g < 0 ? 'già scaduto da ' + (-g) + ' g' : g === 0 ? 'oggi' : 'tra ' + g + ' g')(diffGiorni(oggi(), p.scade))})</span>` : ''}</b><button class="btn sm primary" data-a="prov-usa" data-i="${i}">Usa</button></div>${p.nota ? `<span class="muted" style="font-size:13px">${esc(p.nota)}</span>` : ''}${p.frase ? `<q class="prov-frase">${esc(p.frase)}</q>` : ''}</div>`).join('')}`
         : '<p class="muted" style="margin:0">Non ho trovato termini o udienze nel testo: inserisci i dati a mano qui sotto.</p>'}
+      ${avvisiProv(x)}
       <p class="muted" style="margin:0;font-size:12px">LexAgenda legge il testo e propone i termini: controlla sempre la frase del provvedimento e la data di partenza prima di mettere la scadenza in agenda.</p>
     </div>`;
   }
@@ -9820,7 +9880,7 @@ document.addEventListener('change', e => { const k = e.target && e.target.datase
 applicaAspetto();
 
 /* ---------- aggiornamenti: avviso di nuova versione (nessuna installazione automatica) ---------- */
-const VERSIONE_APP = '1.2.24';
+const VERSIONE_APP = '1.2.25';
 const URL_AGGIORNAMENTI = 'https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/versione.json';
 st.agg = { dati: null, agente: '', stato: '', nascosti: [] };
 /* «Più tardi» vale solo fino alla chiusura del programma: alla riapertura l'avviso ricompare */
@@ -12036,6 +12096,17 @@ async function importaNoteTel(testo) {
     if (!e) { await db.doc('noteMobile/' + n.id).set({ testo: testoN, fascicoloId: fid, creata: String(n.creata || ora), stato: 'nuova', ricevuta: ora }); nuove++; }
     else if ((e.stato || 'nuova') === 'nuova' && (e.testo !== testoN || (fid && e.fascicoloId !== fid && !e.sceltaManuale))) await db.doc('noteMobile/' + n.id).update({ testo: testoN, ...(fid && !e.sceltaManuale ? { fascicoloId: fid } : {}), rimossa: false });
   }
+  /* voci segnate come fatte (o rimesse da fare) dal telefono: si applicano una sola volta, poi lo stato è del computer */
+  let aggiornate = 0;
+  for (const x of (Array.isArray(j.fatti) ? j.fatti.slice(0, 3000) : [])) {
+    if (!x || !/^[\w-]{4,60}$/.test(String(x.id || '')) || !x.quando) continue;
+    const s0 = (st.scadenze || []).find(z => z.id === x.id); if (!s0 || s0.stato === 'superata') continue;
+    const q = String(x.quando).slice(0, 40); if (String(s0.statoMobile || '') >= q) continue;
+    const vuole = x.fatta ? 'fatta' : 'aperta', patch = { statoMobile: q };
+    if (s0.stato !== vuole) { patch.stato = vuole; patch.chiusaIl = x.fatta ? q : null; aggiornate++; }
+    await db.doc('scadenze/' + x.id).update(patch);
+  }
+  if (aggiornate) toast(aggiornate === 1 ? '1 scadenza aggiornata dal telefono' : aggiornate + ' scadenze aggiornate dal telefono');
   /* una nota ancora da gestire che non c'è più nel file è stata cancellata dal telefono: si segnala, non si toglie */
   const ids = new Set(j.note.map(n => n && n.id));
   for (const e of (st.noteMobile || [])) if ((e.stato || 'nuova') === 'nuova' && !ids.has(e.id) && !e.rimossa) await db.doc('noteMobile/' + e.id).update({ rimossa: true });

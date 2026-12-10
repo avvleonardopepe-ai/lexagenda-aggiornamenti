@@ -1,8 +1,8 @@
 {
   "app": {
-    "versione": "1.2.24",
-    "data": "2026-12-05",
-    "note": "Firma digitale: i file .p7m si aprono con il pannello delle firme; la firma PAdES può essere visibile nel punto del documento che scegli.",
+    "versione": "1.2.25",
+    "data": "2026-12-10",
+    "note": "Lettura dei provvedimenti più sicura: riconosce i termini anticipati rispetto all'udienza (es. note due giorni prima) e segnala le frasi da controllare. Dal telefono si può segnare come fatto e usare gli Strumenti.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
@@ -10,13 +10,13 @@
     "data": "2026-12-03",
     "note": "Nuova scheda Note: scrivi appunti nell'app del telefono e dal computer li trasformi in adempimenti, aggiornamenti del fascicolo o eventi; ricerca nella Posta; «Compila dagli atti» parte dalla cartella del fascicolo.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "f72a6e6d6c6b12c9f0de4544332b17ef92b49815a6e3f305cc10e3543295bf2e"
+    "sha256": "6ba8d8ffb23ff2bc80fb470ecaa8756dcb4158b376b12b25da53f90312a45d02"
   },
   "html": {
     "agenteMin": "0.10.22",
-    "versione": "1.2.24",
+    "versione": "1.2.25",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "4ba992af0852e74e64b5015e6927f0f6847b6b414019206dcb2669c1c28b1909"
+    "sha256": "d423a07bfae9342e1642eec4b050c15c9500a24bad3866e1fd35da97466f2662"
   },
   "apk": {
     "versionCode": 160,
