@@ -1,22 +1,22 @@
 {
   "app": {
-    "versione": "1.2.25",
+    "versione": "1.2.28",
     "data": "2026-12-10",
-    "note": "Lettura dei provvedimenti più sicura: riconosce i termini anticipati rispetto all'udienza (es. note due giorni prima) e segnala le frasi da controllare. Dal telefono si può segnare come fatto e usare gli Strumenti.",
+    "note": "Collegamento a Google Calendar: scadenze, udienze, adempimenti e mediazioni in un calendario «LexAgenda» con promemoria. Fascicoli ordinabili per scadenza.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.10.22",
-    "data": "2026-12-03",
-    "note": "Nuova scheda Note: scrivi appunti nell'app del telefono e dal computer li trasformi in adempimenti, aggiornamenti del fascicolo o eventi; ricerca nella Posta; «Compila dagli atti» parte dalla cartella del fascicolo.",
+    "versione": "0.10.23",
+    "data": "2026-12-10",
+    "note": "Note dal telefono più sicure: se Drive crea una copia del file delle note («LexAgenda - note (1).json») vengono lette tutte e unite, e la scheda Note mostra quali file ha letto e quante note contengono.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "6ba8d8ffb23ff2bc80fb470ecaa8756dcb4158b376b12b25da53f90312a45d02"
+    "sha256": "946e06ce53b6689a19df54d557e3be120b05ea3b7bf8041f7fae2c2296a2b5ef"
   },
   "html": {
     "agenteMin": "0.10.22",
-    "versione": "1.2.25",
+    "versione": "1.2.28",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "d423a07bfae9342e1642eec4b050c15c9500a24bad3866e1fd35da97466f2662"
+    "sha256": "a0a1cbbbf797cb8d8345541cc7aeb109b80ce72e31c1ca36acdd064b59c7b5f4"
   },
   "apk": {
     "versionCode": 168,

@@ -9880,7 +9880,7 @@ document.addEventListener('change', e => { const k = e.target && e.target.datase
 applicaAspetto();
 
 /* ---------- aggiornamenti: avviso di nuova versione (nessuna installazione automatica) ---------- */
-const VERSIONE_APP = '1.2.25';
+const VERSIONE_APP = '1.2.26';
 const URL_AGGIORNAMENTI = 'https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/versione.json';
 st.agg = { dati: null, agente: '', stato: '', nascosti: [] };
 /* «Più tardi» vale solo fino alla chiusura del programma: alla riapertura l'avviso ricompare */
@@ -12073,15 +12073,22 @@ function sezioneLicenza() {
 const NOME_NOTE = 'LexAgenda - note.json';
 st.noteMobile = []; st.noteTel = { filtro: 'nuove', errore: '', letto: '', file: false };
 const noteNuove = () => (st.noteMobile || []).filter(n => (n.stato || 'nuova') === 'nuova');
+const ALTRI_NOTE = /^LexAgenda - note.*\.json$/i;
 async function testoNoteTel(crea) {
+  st.noteTel.altri = [];
   if (FS.stato === 'ok' && FS.handle) {
     const dd = await dataDir();
     let fh; try { fh = await dd.getFileHandle(NOME_NOTE); } catch (e) { fh = null; }
-    if (!fh) { if (!crea || !canWrite || SOLA.has(FS.handle)) return null; await scriviFile(dd, NOME_NOTE, JSON.stringify({ app: 'LexAgenda-note', versione: 1, aggiornato: new Date().toISOString(), note: [] })); return ''; }
+    /* Drive può creare una copia «LexAgenda - note (1).json» se il telefono e il computer creano il file insieme: si leggono tutte */
+    try { for await (const [nome, h2] of dd.entries()) { if (nome !== NOME_NOTE && h2.kind === 'file' && ALTRI_NOTE.test(nome)) { const f2 = await h2.getFile(); if (f2.size < 5e6) st.noteTel.altri.push({ nome, testo: await f2.text() }); } } } catch (e) {}
+    if (!fh) {
+      if (st.noteTel.altri.length) return ''; if (!crea || !canWrite || SOLA.has(FS.handle)) return null; await scriviFile(dd, NOME_NOTE, JSON.stringify({ app: 'LexAgenda-note', versione: 1, aggiornato: new Date().toISOString(), note: [] })); return ''; }
     return await (await fh.getFile()).text();
   }
   if (salvaViaProgramma()) {
     const r = (await mcp.callTool(SRV, 'leggi_note_cellulare', { cartella: FS.nome, modo: FS.modo, crea: !!crea }, { cache: false })).payload;
+    if (r && Array.isArray(r.altri)) st.noteTel.altri = r.altri.filter(x => x && typeof x.testo === 'string');
+    if (r && r.assente && st.noteTel.altri.length) return '';
     return r && !r.assente ? (r.testo || '') : null;
   }
   return undefined;   /* nessuna cartella collegata */
@@ -12112,13 +12119,29 @@ async function importaNoteTel(testo) {
   for (const e of (st.noteMobile || [])) if ((e.stato || 'nuova') === 'nuova' && !ids.has(e.id) && !e.rimossa) await db.doc('noteMobile/' + e.id).update({ rimossa: true });
   return nuove;
 }
+/* unisce il file delle note con le eventuali copie create da Drive: stesse note (stesso id) contano una volta, la più recente vince */
+function unisciNoteTel(principale, altri) {
+  const fonti = [{ nome: NOME_NOTE, testo: principale }].concat(altri), note = new Map(), fatti = [], dettaglio = [];
+  for (const f of fonti) {
+    let j; try { j = JSON.parse(f.testo); } catch (e) { if (String(f.testo || '').trim()) dettaglio.push(f.nome + ': non leggibile'); continue; }
+    if (!j || j.app !== 'LexAgenda-note' || !Array.isArray(j.note)) { dettaglio.push(f.nome + ': formato non valido'); continue; }
+    dettaglio.push(f.nome + ': ' + j.note.length + (j.note.length === 1 ? ' nota' : ' note'));
+    for (const n of j.note) { if (!n || !n.id) continue; const e = note.get(n.id); if (!e || String(n.modificata || n.creata || '') > String(e.modificata || e.creata || '')) note.set(n.id, n); }
+    if (Array.isArray(j.fatti)) fatti.push(...j.fatti);
+  }
+  if (fonti.every(f => !String(f.testo || '').trim())) return { testo: '', dettaglio };
+  if (!dettaglio.some(d => /\d (nota|note)$/.test(d))) return { testo: '', dettaglio };
+  return { testo: JSON.stringify({ app: 'LexAgenda-note', versione: 2, note: [...note.values()], fatti }), dettaglio };
+}
 async function controllaNoteTel(manuale) {
   const T = st.noteTel; if (T.inCorso || !db) return; T.inCorso = true;
   try {
     const testo = await testoNoteTel(true);
     if (testo === undefined) { T.errore = 'Collega la cartella dello studio (Impostazioni › Cartella dello studio) per ricevere le note del telefono.'; T.file = false; }
     else if (testo === null) { T.errore = 'Il file delle note non è ancora nella cartella dello studio: nell\'app scegli o crea «' + NOME_NOTE + '» nella stessa cartella di Drive del file dei dati.'; T.file = false; }
-    else { T.file = true; T.errore = ''; T.letto = new Date().toISOString(); if (testo.trim()) { const n = await importaNoteTel(testo); if (manuale) toast(n ? (n === 1 ? '1 nota nuova dal telefono' : n + ' note nuove dal telefono') : 'Nessuna nota nuova'); } else if (manuale) toast('Nessuna nota nel file'); }
+    else { T.file = true; T.errore = ''; T.letto = new Date().toISOString();
+      const uniti = unisciNoteTel(testo, T.altri || []); T.dettaglio = uniti.dettaglio;
+      if (uniti.testo) { const n = await importaNoteTel(uniti.testo); if (manuale) toast(n ? (n === 1 ? '1 nota nuova dal telefono' : n + ' note nuove dal telefono') : 'Nessuna nota nuova'); } else if (manuale) toast('Nessuna nota nel file'); }
   } catch (e) { T.errore = (e && e.message) || 'Lettura delle note non riuscita.'; if (manuale) toast(T.errore); }
   T.inCorso = false; if (st.view === 'note') render();
 }
@@ -12141,7 +12164,7 @@ function vNoteTel() {
   };
   return `<div class="stack"><div class="head"><div><div class="eyebrow">Dall'app del cellulare</div><h1>Note</h1><p class="muted" style="margin:4px 0 0;font-size:13px">Gli appunti scritti sul telefono arrivano qui: puoi farne un adempimento in agenda, aggiungerli alle note del fascicolo o registrare un evento.</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-a="nm-controlla">Controlla ora</button><button class="btn ghost" data-a="nm-file">Importa da file…</button></div></div>
-    ${T.errore ? `<p class="notice" style="margin:0">${esc(T.errore)}</p>` : T.letto ? `<p class="muted" style="margin:0;font-size:12.5px">File delle note letto alle ${esc(new Date(T.letto).toTimeString().slice(0, 5))}; si ricontrolla da solo ogni minuto.</p>` : ''}
+    ${T.errore ? `<p class="notice" style="margin:0">${esc(T.errore)}</p>` : T.letto ? `<p class="muted" style="margin:0;font-size:12.5px">File delle note letto alle ${esc(new Date(T.letto).toTimeString().slice(0, 5))}${T.dettaglio && T.dettaglio.length ? ' (' + esc(T.dettaglio.join(' · ')) + ')' : ''}; si ricontrolla da solo ogni minuto.</p>` : ''}
     <div class="tabs" role="group" aria-label="Filtra le note"><button data-a="nm-filtro" data-f="nuove" aria-pressed="${T.filtro !== 'gestite'}">Da gestire <span class="mono">${nuove.length}</span></button><button data-a="nm-filtro" data-f="gestite" aria-pressed="${T.filtro === 'gestite'}">Gestite <span class="mono">${fatte.length}</span></button></div>
     ${lista.length ? lista.map(carta).join('') : `<div class="empty"><p>${T.filtro === 'gestite' ? 'Nessuna nota gestita.' : 'Nessuna nota da gestire. Le note scritte nell\'app del telefono compaiono qui appena il file si sincronizza.'}</p></div>`}</div>`;
 }
