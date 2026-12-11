@@ -2,21 +2,21 @@
   "app": {
     "versione": "1.2.28",
     "data": "2026-12-10",
-    "note": "Si possono modificare gli adempimenti e le mediazioni inseriti. Ricerca dei fascicoli negli adempimenti, nelle mediazioni e negli strumenti; ricerca anche negli elenchi.",
+    "note": "Agente a comandi con microfono: crea fascicoli, adempimenti, scadenze, mediazioni e negoziazioni a voce o scrivendo, con bozza da confermare.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.11.2",
+    "versione": "0.11.3",
     "data": "2026-12-10",
-    "note": "Riceve dal telefono anche le modifiche agli adempimenti e alle mediazioni/negoziazioni.",
+    "note": "Agente a comandi (scritti o dettati) per creare fascicoli, adempimenti, scadenze, mediazioni e negoziazioni; riceve dal telefono anche i fascicoli.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "31e4ae56fd5112e18e6af669b99bddbecce759376223cc9aba52fd6ededa0900"
+    "sha256": "068f7fbd0c93c31679a6a50e94df9694ef46e51f26cfb3b42d5d6137795ce23e"
   },
   "html": {
     "agenteMin": "0.10.22",
     "versione": "1.2.28",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "ee2ae64e209c2dc65a53b14281cf7584c59677e58ff3feb0e003abc4ac26784b"
+    "sha256": "cdb6da7303bfc58ca33636416692e171f3ef1a779d3f987f35bf0595015312d4"
   },
   "apk": {
     "versionCode": 182,

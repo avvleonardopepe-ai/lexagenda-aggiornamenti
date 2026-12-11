@@ -1069,6 +1069,7 @@ input[type=url] { background: var(--surface); border: 1px solid var(--line); bor
       <button id="n-impostazioni" data-v="impostazioni">Impostazioni</button>
     </nav>
     <div class="tools">
+      <button class="btn ghost" data-a="comando" title="Comandi scritti o vocali: crea fascicoli, adempimenti, scadenze, mediazioni">🎤 Comandi</button>
       <select id="f-avv" aria-label="Filtra per avvocato"><option value="">Tutti gli avvocati</option></select>
     </div>
   </div>
@@ -2736,6 +2737,217 @@ document.addEventListener('click', e => { if (!e.target.closest('#modal') && !e.
 function titoloFinestra(html) {
   const t = document.createElement('div'); t.innerHTML = html;
   const e = t.querySelector('h1,h2,h3') || t.querySelector('.eyebrow'); return e ? e.textContent.replace(/\s+/g, ' ').trim().slice(0, 90) : 'Finestra';
+}
+/*CMD-INIZIO*/
+/* Interprete dei comandi (scritti o dettati) per LexAgenda: regole, senza servizi esterni.
+   LXCMD.interpreta(testo, { fascicoli, oggi:'AAAA-MM-GG' }) -> { tipo, campi, fascicoloId, candidati, avvisi, riepilogo } oppure { errore } */
+const LXCMD = (() => {
+  const MESI = { gennaio: 1, gen: 1, febbraio: 2, feb: 2, marzo: 3, mar: 3, aprile: 4, apr: 4, maggio: 5, mag: 5, giugno: 6, giu: 6, luglio: 7, lug: 7, agosto: 8, ago: 8, settembre: 9, set: 9, sett: 9, ottobre: 10, ott: 10, novembre: 11, nov: 11, dicembre: 12, dic: 12 };
+  const GIORNI = { lunedi: 1, martedi: 2, mercoledi: 3, giovedi: 4, venerdi: 5, sabato: 6, domenica: 0 };
+  const NUM = { zero: 0, un: 1, uno: 1, una: 1, due: 2, tre: 3, quattro: 4, cinque: 5, sei: 6, sette: 7, otto: 8, nove: 9, dieci: 10, undici: 11, dodici: 12, tredici: 13, quattordici: 14, quindici: 15, sedici: 16, diciassette: 17, diciotto: 18, diciannove: 19, venti: 20, ventuno: 21, ventidue: 22, ventitre: 23, trenta: 30, quaranta: 40, quarantacinque: 45, cinquanta: 50, primo: 1 };
+  const sen = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const p2 = n => String(n).padStart(2, '0');
+  const iso = (y, m, d) => `${y}-${p2(m)}-${p2(d)}`;
+  const valida = (y, m, d) => { const t = new Date(Date.UTC(y, m - 1, d)); return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d; };
+  const aggiungi = (isoD, g) => { const [y, m, d] = isoD.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, d + g)); return iso(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()); };
+  const pulisci = t => String(t || '').replace(/\s+/g, ' ').replace(/\s+([,.;:])/g, '$1').replace(/^[\s,.;:–-]+|[\s,.;:–-]+$/g, '').trim();
+
+  /* normalizza il parlato: "barra" -> "/", numeri a parole, "10 e 30" -> "10:30" */
+  function normalizza(t) {
+    let s = ' ' + String(t || '').replace(/[“”"]/g, '').replace(/\s+/g, ' ') + ' ';
+    s = s.replace(/\s+(barra|slash)\s+/gi, '/').replace(/(\d)\s*\/\s*(\d)/g, '$1/$2');
+    s = s.replace(/\b(alle|alle ore|ore|all')\s*(\d{1,2})\s*(?:e|:|\.|,)\s*(\d{2})\b/gi, (m, a, h, mi) => ` alle ${h}:${mi}`);
+    s = s.replace(/\b(alle|alle ore|ore)\s*(\d{1,2})\s+e\s+mezza\b/gi, (m, a, h) => ` alle ${h}:30`);
+    s = s.replace(/\b(alle|alle ore|ore)\s*(\d{1,2})\s+e\s+un quarto\b/gi, (m, a, h) => ` alle ${h}:15`);
+    s = s.replace(/\bmezzogiorno\b/gi, ' 12:00 ').replace(/\bmezzanotte\b/gi, ' 00:00 ');
+    s = s.replace(/\b(alle|alle ore|ore)\s+([a-zàèéìòù]+)\b/gi, (m, a, w) => { const n = NUM[sen(w)]; return n !== undefined && n <= 23 ? ` alle ${n}:00` : m; });
+    return s.trim();
+  }
+
+  function trovaOra(s) {
+    let m = /\b(?:alle|ore|alle ore)\s*(\d{1,2})(?::(\d{2}))?\b/i.exec(s) || /\b(\d{1,2}):(\d{2})\b/.exec(s);
+    if (!m) return { ora: '', resto: s };
+    const h = Number(m[1]), mi = Number(m[2] || 0); if (h > 23 || mi > 59) return { ora: '', resto: s };
+    let ora = `${p2(h)}:${p2(mi)}`;
+    if (/\bdel pomeriggio|di pomeriggio|di sera|della sera\b/i.test(s) && h < 12) ora = `${p2(h + 12)}:${p2(mi)}`;
+    return { ora, resto: s.replace(m[0], ' ') };
+  }
+
+  /* data: restituisce { data, resto } togliendo la frase della data; oggi serve per anno e giorni relativi */
+  function trovaData(s, oggi, preferisci) {
+    const [Y, M, D] = oggi.split('-').map(Number), sn = sen(s);
+    const tolgo = (str, rx) => str.replace(rx, ' ');
+    let m;
+    if ((m = /\b(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?\b/.exec(s))) {
+      const g = Number(m[1]), me = Number(m[2]); let a = m[3] ? Number(m[3]) : null; if (a !== null && a < 100) a += 2000;
+      if (me >= 1 && me <= 12 && g >= 1 && g <= 31) { const dt = completa(g, me, a, Y, M, D); if (dt) return { data: dt, resto: s.replace(m[0], ' ') }; }
+    }
+    const rxM = new RegExp('\\b(?:il\\s+|del\\s+|entro\\s+il\\s+|entro\\s+|per\\s+il\\s+)?(?:(?:primo|1°)|(\\d{1,2}))(?:\\s*(?:°|º))?\\s+(' + Object.keys(MESI).join('|') + ')\\b(?:\\s+(\\d{4}))?', 'i');
+    if ((m = rxM.exec(sn))) {
+      const g = m[1] ? Number(m[1]) : 1, me = MESI[m[2]]; const dt = completa(g, me, m[3] ? Number(m[3]) : null, Y, M, D);
+      if (dt) return { data: dt, resto: cancella(s, m, sn) };
+    }
+    if ((m = /\b(dopodomani|domani|oggi|stasera|stamattina)\b/.exec(sn))) { const g = { dopodomani: 2, domani: 1, oggi: 0, stasera: 0, stamattina: 0 }[m[1]]; return { data: aggiungi(oggi, g), resto: cancella(s, m, sn) }; }
+    if ((m = /\b(?:tra|fra|entro)\s+(\d+|un|una|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|quindici|venti|trenta)\s+(giorni|giorno|settimane|settimana|mesi|mese)\b/.exec(sn))) {
+      const n = /^\d+$/.test(m[1]) ? Number(m[1]) : NUM[m[1]]; const u = m[2]; let dt;
+      if (/^giorn/.test(u)) dt = aggiungi(oggi, n); else if (/^settiman/.test(u)) dt = aggiungi(oggi, 7 * n); else { const t = new Date(Date.UTC(Y, M - 1 + n, D)); dt = iso(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()); }
+      return { data: dt, resto: cancella(s, m, sn) };
+    }
+    if ((m = new RegExp('\\b(?:(?:il|lunedi|martedi)\\s+)?(' + Object.keys(GIORNI).join('|') + ')(?:\\s+(prossimo|prossima|successivo))?\\b').exec(sn))) {
+      const wd = GIORNI[m[1]], cur = new Date(Date.UTC(Y, M - 1, D)).getUTCDay(); let diff = (wd - cur + 7) % 7; if (diff === 0 || m[2]) diff = diff === 0 ? 7 : diff + (m[2] && diff < 3 ? 7 : 0);
+      return { data: aggiungi(oggi, diff), resto: cancella(s, m, sn) };
+    }
+    return { data: '', resto: s };
+  }
+  function completa(g, me, a, Y, M, D) {
+    if (a === null) { a = Y; if (valida(a, me, g) && iso(a, me, g) < iso(Y, M, D)) a = Y + 1; }
+    return valida(a, me, g) ? iso(a, me, g) : '';
+  }
+  /* cancella dal testo originale (con accenti) la parte trovata nel testo senza accenti: le lunghezze coincidono */
+  function cancella(s, m, sn) { return s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length); }
+
+  const CAT = [[/\bnotific/, 'notifica'], [/\bdepositar|\bdeposito|\bdeposit/, 'deposito'], [/\bpagament|\bpagare|\bversare|\bversamento/, 'pagamento'], [/\bcomunicar|\bcomunicazione|\binviare|\binvio/, 'comunicazione']];
+
+  /* ricerca del fascicolo per nome, RG o ufficio */
+  function cercaFascicolo(testo, fascicoli) {
+    const t = sen(testo).replace(/[^a-z0-9\/ ]/g, ' ').replace(/\s+/g, ' ').trim(); if (!t || !fascicoli || !fascicoli.length) return [];
+    const stop = new Set(['di', 'del', 'della', 'dei', 'da', 'il', 'la', 'le', 'lo', 'per', 'con', 'contro', 'c', 'srl', 'spa', 'snc', 'sas', 'condominio', 'fascicolo', 'pratica', 'causa', 'nel', 'nella', 'al', 'a', 'e']);
+    const parole = t.split(' ').filter(w => w.length > 1 && !stop.has(w));
+    const rg = /\b(\d{1,6}\/\d{2,4})\b/.exec(t);
+    const out = [];
+    for (const f of fascicoli) {
+      const campi = [f.cliente, f.controparte].map(sen), hay = [f.cliente, f.controparte, f.rg, f.ufficio, f.giudice].map(sen).join(' ');
+      let sc = 0;
+      if (rg && sen(f.rg) === rg[1]) sc += 10;
+      for (const w of parole) { if (campi.some(c => c.split(/[^a-z0-9]+/).includes(w))) sc += 3; else if (hay.includes(w)) sc += 1; }
+      if (sc > 0) out.push({ id: f.id, punti: sc, f });
+    }
+    return out.sort((a, b) => b.punti - a.punti);
+  }
+
+  function interpreta(testoGrezzo, opz = {}) {
+    const oggi = opz.oggi || new Date().toISOString().slice(0, 10), fascicoli = opz.fascicoli || [], avvisi = [];
+    let s = normalizza(testoGrezzo); if (!s) return { errore: 'Scrivi o detta un comando, per esempio: «nuovo adempimento notificare il ricorso a Rossi il 12 febbraio alle 10 urgente».' };
+    s = s.replace(/^\s*(?:ok\s+)?(?:lex(?:agenda)?[,\s]+)?(?:per favore|per piacere|puoi|potresti|vorrei|voglio|devo|dovrei)?\s*/i, '').replace(/^\s*(?:creare|crea|creami|aggiungi|aggiungere|inserisci|inserire|registra|registrare|apri|aprire|fissa|fissare|metti|mettere|imposta|segna|nuov[oa])\s+(?:un[ao']?\s*)?/i, m => m);
+    const sn = sen(s);
+    let tipo = '';
+    if (/\b(negoziazione|negoziazione assistita)\b/.test(sn)) tipo = 'negoziazione';
+    else if (/\bmediazione\b/.test(sn)) tipo = 'mediazione';
+    else if (/\bfascicolo\b/.test(sn) && /\b(nuovo|crea|creare|apri|aprire|aggiungi|inserisci|registra)\b/.test(sn) && !/\b(adempimento|scadenza|promemoria|mediazione|negoziazione)\b/.test(sn)) tipo = 'fascicolo';
+    else if (/\b(adempimento|scadenza|promemoria|ricordami|ricordarmi|ricorda|da fare|appuntamento)\b/.test(sn)) tipo = 'adempimento';
+    else if (/^\s*(?:nuovo\s+)?fascicolo\b/.test(sn)) tipo = 'fascicolo';
+    if (!tipo) { const dd = trovaData(s, oggi); if (dd.data) tipo = 'adempimento'; else return { errore: 'Non ho capito che cosa creare. Comincia con «nuovo fascicolo», «nuovo adempimento», «nuova scadenza», «nuova mediazione» o «nuova negoziazione».' }; }
+
+    if (tipo === 'fascicolo') return fascicolo(s, sn, fascicoli, avvisi);
+
+    /* ora e date */
+    let rest = s, ora = '', data = '', rispostaEntro = '', termine = '';
+    if (tipo === 'negoziazione') {
+      let m;
+      if ((m = /(?:risposta(?:\s+all'invito)?|rispondere)\s+(?:entro\s+)?(?:il\s+)?([^,;]*?)(?=\s*(?:,|;|termine|accordo|$))/i.exec(rest))) { const d = trovaData(m[1], oggi); if (d.data) { rispostaEntro = d.data; rest = rest.replace(m[0], ' '); } }
+      if ((m = /(?:termine(?:\s+per\s+l'accordo)?|accordo\s+entro)\s*(?:entro\s+)?(?:il\s+)?([^,;]*?)(?=\s*(?:,|;|$))/i.exec(rest))) { const d = trovaData(m[1], oggi); if (d.data) { termine = d.data; rest = rest.replace(m[0], ' '); } }
+    }
+    const o = trovaOra(rest); ora = o.ora; rest = o.resto;
+    const d = trovaData(rest, oggi); data = d.data; rest = d.resto;
+    const flags = {};
+    rest = rest.replace(/\b(urgentissim[oa]|urgente|molto importante|importante|priorit[àa] alta)\b/gi, (m) => { flags.priorita = /urgent/i.test(m) ? 'urgente' : 'importante'; return ' '; });
+    const fascTxt = [];
+    rest = rest.replace(/\b(?:nel|nella|del|della|per il|per la|sul|sulla|in)?\s*(?:fascicolo|pratica|causa|cliente|procedimento)\s+(?:di\s+|del\s+|della\s+|con\s+|n\.?\s*)?([^,;]+?)(?=\s+(?:il|alle|entro|urgente|importante|tra|fra|domani|oggi|dopodomani|per|contro|istante|chiamat|organismo)\b|[,;]|$)/i, (m, x) => { fascTxt.push(x); return ' '; });
+
+    const perFasc = () => { if (fascTxt.length) return; const m = /\bper\s+([^,;]+?)\s*$/i.exec(rest); if (m && cercaFascicolo(m[1], fascicoli).length) { fascTxt.push(m[1]); rest = rest.replace(m[0], ' '); } };
+    if (tipo === 'adempimento') {
+      perFasc();
+      let titolo = pulisci(rest.replace(/\b(?:nuov[oa]|adempimento|scadenza|promemoria|ricordami(?:\s+di)?|ricordarmi(?:\s+di)?|ricorda(?:\s+di)?|da fare|appuntamento|aggiungi|crea|creare|inserisci|registra|fissa|fissare|metti|segna)\b/gi, ' ').replace(/\b(?:entro|il|per|di|la|alle|ore)\s*$/i, '').replace(/^(?:di|per|che|:)\s+/i, ''));
+      titolo = pulisci(titolo.replace(/(?:\s+(?:entro|il|per|di|la|alle|ore|a|del|nel|in))+$/i, ''));
+      titolo = titolo.charAt(0).toUpperCase() + titolo.slice(1);
+      const cat = (CAT.find(([rx]) => rx.test(sen(titolo))) || [])[1] || 'altro';
+      if (!titolo) avvisi.push('Manca il titolo dell\'adempimento.');
+      if (!data) avvisi.push('Manca la data.');
+      const risc = cercaFascicolo(fascTxt.join(' ') || (!fascTxt.length ? '' : ''), fascicoli);
+      const campi = { titolo, data, ora, categoria: cat, priorita: flags.priorita || 'ordinaria', nota: '', fascicoloId: '' };
+      return finale('adempimento', campi, fascTxt, fascicoli, avvisi, titolo ? `Adempimento «${titolo}»${data ? ' il ' + fm(data) : ''}${ora ? ' alle ' + ora : ''}` : '');
+    }
+
+    /* mediazione / negoziazione */
+    const neg = tipo === 'negoziazione';
+    perFasc();
+    const camp = (rx) => { const m = rx.exec(rest); if (!m) return ''; rest = rest.replace(m[0], ' '); return pulisci(m[1]); };
+    const istante = camp(/\bistante\s+([^,;]+?)(?=\s+(?:contro|chiamat|organismo|il|alle|numero|per)\b|[,;]|$)/i);
+    const chiamata = camp(/\b(?:contro|chiamat[oa]|controparte)\s+([^,;]+?)(?=\s+(?:istante|organismo|il|alle|numero|per|presso)\b|[,;]|$)/i);
+    const organismo = camp(/\b(?:organismo|presso(?:\s+l'organismo)?|avvocat[io]\s+(?:controparte|avversari[io]))\s+(?:di\s+)?([^,;]+?)(?=\s+(?:istante|contro|il|alle|numero|per)\b|[,;]|$)/i);
+    const numero = camp(/\b(?:numero|n\.|protocollo)\s*([\w\/-]+)/i);
+    let oggetto = camp(/\b(?:oggetto|riguardo(?:\s+a)?|su|per)\s+([^,;]+?)\s*$/i) || '';
+    if (!oggetto) oggetto = pulisci(rest.replace(/\b(?:nuov[oa]|mediazione|negoziazione(?:\s+assistita)?|aggiungi|crea|creare|inserisci|registra|fissa|fissare|metti|segna|primo incontro|incontro)\b/gi, ' '));
+    oggetto = pulisci(oggetto.replace(/^(?:(?:una|un|il|lo|la|di|per|su|a)(?:\s+|$))+/i, ''));
+    if (oggetto.length < 3) oggetto = '';
+    if (!oggetto) avvisi.push("Manca l'oggetto della procedura.");
+    oggetto = oggetto.charAt(0).toUpperCase() + oggetto.slice(1);
+    const campi = { tipo: neg ? 'negoziazione' : 'mediazione', oggetto, istante, chiamata, organismo, numero, data, ora, rispostaEntro, termine, stato: data ? 'fissata' : 'da-fissare', fascicoloId: '', note: '' };
+    return finale(tipo, campi, fascTxt, fascicoli, avvisi, `${neg ? 'Negoziazione assistita' : 'Mediazione'}${oggetto ? ' «' + oggetto + '»' : ''}${data ? ', incontro il ' + fm(data) : ''}${ora ? ' alle ' + ora : ''}`);
+  }
+
+  function fm(d) { const [y, m, g] = d.split('-'); return `${Number(g)}/${m}/${y}`; }
+  function finale(tipo, campi, fascTxt, fascicoli, avvisi, riepilogo) {
+    let candidati = [];
+    if (fascTxt.length) {
+      candidati = cercaFascicolo(fascTxt.join(' '), fascicoli).slice(0, 5);
+      if (candidati.length && (candidati.length === 1 || candidati[0].punti > candidati[1].punti)) campi.fascicoloId = candidati[0].id; else if (!candidati.length) avvisi.push(`Non trovo il fascicolo «${fascTxt.join(' ')}»: sceglilo a mano.`); else avvisi.push('Più fascicoli corrispondono: scegli quello giusto.');
+    }
+    return { tipo, campi, fascicoloId: campi.fascicoloId, candidati: candidati.map(c => ({ id: c.id, cliente: c.f.cliente, controparte: c.f.controparte, rg: c.f.rg })), avvisi, riepilogo };
+  }
+
+  function fascicolo(s, sn, fascicoli, avvisi) {
+    let r = s; const prendi = (rx) => { const m = rx.exec(r); if (!m) return ''; r = r.replace(m[0], ' '); return pulisci(m[1]); };
+    const rg = prendi(/\b(?:r\.?\s?g\.?|ruolo(?:\s+generale)?|numero)\s*(?:n\.?\s*)?(\d{1,6}\/\d{2,4})\b/i);
+    let ufficio = prendi(/\b((?:tribunale|giudice\s+di\s+pace|corte\s+d['’ ]appello|corte\s+di\s+cassazione|cassazione|tar|tribunale\s+(?:del\s+)?lavoro)\s+(?:di\s+|del\s+|della\s+|dell['’]\s*)?[A-Za-zÀ-ú' ]+?)(?=\s+(?:rg|r\.g|ruolo|cliente|contro|giudice|rito|attore|convenuto|per)\b|[,;]|$)/i);
+    const giudice = prendi(/\bgiudice\s+(?!di pace)(?:dott\.?\s*(?:ssa)?\s*)?([A-Za-zÀ-ú' ]+?)(?=\s+(?:rg|ruolo|cliente|contro|rito|attore|convenuto)\b|[,;]|$)/i);
+    const rito = /\b(lavoro|monitorio|cautelare|esecuzione|famiglia|semplificato)\b/i.exec(r); if (rito) r = r.replace(rito[0], ' ');
+    const posizione = /\b(attore|ricorrente|creditore)\b/i.test(r) ? 'attore' : /\b(convenut[oa]|resistente|debitore)\b/i.test(r) ? 'convenuto' : '';
+    r = r.replace(/\b(attore|ricorrente|creditore|convenut[oa]|resistente|debitore)\b/gi, ' ');
+    const controparte = prendi(/\b(?:contro|controparte|c\/)\s+([^,;]+?)(?=\s+(?:rg|ruolo|tribunale|giudice|cliente|rito)\b|[,;]|$)/i);
+    let cliente = prendi(/\b(?:cliente|assistito|per\s+conto\s+di|per)\s+([^,;]+?)(?=\s+(?:contro|rg|ruolo|tribunale|giudice|rito)\b|[,;]|$)/i);
+    if (!cliente) cliente = pulisci(r.replace(/\b(?:nuov[oa]|fascicolo|crea|creare|aggiungi|apri|aprire|inserisci|registra|di)\b/gi, ' '));
+    const cap = x => x.replace(/\b([a-zà-ú]+)/g, w => /^(di|del|della|dei|dell|da|e)$/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1));
+    ufficio = ufficio ? cap(ufficio) : '';
+    if (!cliente) avvisi.push('Manca il cliente.'); if (!rg) avvisi.push('Manca il numero di RG.'); if (!ufficio) avvisi.push("Manca l'ufficio giudiziario.");
+    const campi = { cliente: cap(cliente), controparte: cap(controparte), rg, ufficio, giudice: giudice ? cap(giudice) : '', rito: rito ? ({ lavoro: 'Lavoro', monitorio: 'Monitorio', cautelare: 'Cautelare', esecuzione: 'Esecuzione', famiglia: 'Famiglia', semplificato: 'Semplificato di cognizione' })[sen(rito[1])] : 'Ordinario di cognizione', posizione };
+    return { tipo: 'fascicolo', campi, fascicoloId: '', candidati: [], avvisi, riepilogo: `Fascicolo ${campi.cliente || '—'}${campi.controparte ? ' c. ' + campi.controparte : ''}${rg ? ' · RG ' + rg : ''}${ufficio ? ' · ' + ufficio : ''}` };
+  }
+  return { interpreta };
+})();
+/*CMD-FINE*/
+
+/* ---------- agente a comandi (scritti o dettati) ---------- */
+function formComando(testo0) {
+  modal(`<form id="fc" class="stack">
+    <div><div class="eyebrow">Agente</div><h2>Comandi</h2></div>
+    <p class="muted" style="margin:0">Scrivi o detta che cosa creare: fascicoli, adempimenti, scadenze, mediazioni e negoziazioni. Prima di salvare vedi sempre il modulo già compilato.</p>
+    <label class="f"><span>Comando</span><textarea id="fc-t" rows="3" placeholder="Es. nuovo adempimento notificare il ricorso a Bianchi nel fascicolo Rossi il 12 febbraio alle 10:30 urgente">${esc(testo0 || '')}</textarea></label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="fc-mic">🎤 Detta</button><button class="btn primary" type="submit">Interpreta</button></div>
+    <div id="fc-ris"></div>
+    <details><summary class="muted">Esempi</summary><ul style="margin:8px 0 0;padding-left:18px"><li>Nuovo adempimento notificare il ricorso a Bianchi nel fascicolo Rossi il 12 febbraio alle 10:30 urgente</li><li>Ricordami di depositare la memoria per la causa 1234/2026 entro il 15 gennaio</li><li>Nuova mediazione risarcimento danni istante Rossi contro Bianchi il 3 marzo alle 15</li><li>Nuova negoziazione assistita sinistro stradale risposta entro 15 gennaio termine 10 marzo</li><li>Nuovo fascicolo cliente Esposito contro Romano RG 4521/2026 Tribunale di Nocera Inferiore attore</li></ul></details></form>`);
+  const NOME = { adempimento: 'Adempimento', mediazione: 'Mediazione', negoziazione: 'Negoziazione assistita', fascicolo: 'Nuovo fascicolo' };
+  const interpreta = () => {
+    const r = LXCMD.interpreta($('#fc-t').value, { fascicoli: st.fascicoli.filter(f => f.stato !== 'archiviato'), oggi: oggi() }), z = $('#fc-ris');
+    if (r.errore) { z.innerHTML = `<p class="notice" style="margin:0">${esc(r.errore)}</p>`; return; }
+    const f = r.fascicoloId ? st.fascicoli.find(x => x.id === r.fascicoloId) : null;
+    z.innerHTML = `<div class="card" style="padding:12px;display:grid;gap:6px"><div class="eyebrow">Ho capito</div><b>${esc(NOME[r.tipo])}</b><div>${esc(r.riepilogo)}</div>${f ? `<div class="muted">Fascicolo: ${esc(f.ufficio)} · RG ${esc(f.rg)} · ${esc(f.cliente || '')}</div>` : ''}${r.avvisi.map(a => `<p class="notice" style="margin:0">${esc(a)}</p>`).join('')}<div><button type="button" class="btn primary" id="fc-apri">Apri il modulo e conferma</button></div></div>`;
+    $('#fc-apri').addEventListener('click', () => {
+      const c = r.campi; chiudi();
+      if (r.tipo === 'adempimento') formAdempimentoLibero({ titolo: c.titolo, data: c.data || oggi(), ora: c.ora, categoria: c.categoria, priorita: c.priorita, nota: c.nota, fascicoloId: c.fascicoloId });
+      else if (r.tipo === 'fascicolo') formFascicolo({ cliente: c.cliente, controparte: c.controparte, ufficio: c.ufficio, rg: c.rg, rito: c.rito, posizione: c.posizione, giudice: c.giudice });
+      else formMediazione(null, c);
+    });
+  };
+  $('#fc').addEventListener('submit', e => { e.preventDefault(); interpreta(); });
+  $('#fc-mic').addEventListener('click', () => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return toast('Il riconoscimento vocale non è disponibile in questo browser: usa Chrome o Edge, oppure scrivi il comando.');
+    const rc = new SR(); rc.lang = 'it-IT'; rc.interimResults = false; $('#fc-mic').textContent = '🎤 Ascolto…';
+    rc.onresult = e => { $('#fc-t').value = e.results[0][0].transcript; interpreta(); };
+    rc.onerror = () => toast('Non ho sentito nulla o il microfono non è consentito: riprova.'); rc.onend = () => { const b = $('#fc-mic'); if (b) b.textContent = '🎤 Detta'; };
+    try { rc.start(); } catch (e) {}
+  });
+  setTimeout(() => { const t = $('#fc-t'); if (t) t.focus(); }, 50);
 }
 function modal(html) {
   const m = $('#modal');
@@ -12237,7 +12449,7 @@ async function importaNoteTel(testo) {
     };
     for (const n of lista) {
       if (!n || !/^[\w-]{4,60}$/.test(String(n.id || '')) || !n.dati || typeof n.dati !== 'object' || gia.has(n.id)) continue;
-      const creato = T(n.creato, 40) || ora;
+      const creato = T(n.creato, 40) || ora, d0 = n.dati;
       if (n.op === 'mod') {
         if (!/^[\w-]{4,60}$/.test(String(n.ref || '')) || !['scadenze', 'mediazioni'].includes(n.coll)) continue;
         const rif = db.doc(n.coll + '/' + n.ref); let es = null; try { const sn = await rif.get(); es = sn.exists ? sn.data() : null; } catch (e) {}
@@ -12257,6 +12469,12 @@ async function importaNoteTel(testo) {
         if ((st.mediazioni || []).some(z => z.id === n.id)) { nuoviIds.push(n.id); continue; }
         await db.doc('mediazioni/' + n.id).set({ ...doc, creato, inseritoDaApp: true });
         await derivate(doc, n.id);
+        nuoviIds.push(n.id); inseriti++;
+      } else if (n.coll === 'fascicoli') {
+        const cl = T(d0.cliente, 200).trim(), rg = T(d0.rg, 30).trim(), uf = T(d0.ufficio, 200).trim(); if (!cl || !rg || !uf) continue;
+        if ((st.fascicoli || []).some(z => z.id === n.id || (String(z.rg || '').trim() === rg && String(z.ufficio || '').trim().toLowerCase() === uf.toLowerCase()))) { nuoviIds.push(n.id); continue; }
+        const co = T(d0.controparte, 200).trim();
+        await db.doc('fascicoli/' + n.id).set({ ufficio: uf, rg, rito: RITI.includes(d0.rito) ? d0.rito : RITI[0], registro: '', autorita: autoritaDa(uf) || 'altro', posizione: ['attore', 'convenuto'].includes(d0.posizione) ? d0.posizione : '', giudice: T(d0.giudice, 100).trim(), cliente: cl, controparte: co, parti: [{ ruolo: 'assistito', genere: generePer(cl), nome: cl, cf: '' }].concat(co ? [{ ruolo: 'controparte', genere: generePer(co), nome: co, cf: '' }] : []), avvocato: '', valore: '', esenteFeriale: d0.rito === 'Lavoro', note: '', stato: 'attivo', daCompletare: true, inseritoDaApp: true, creato });
         nuoviIds.push(n.id); inseriti++;
       }
     }
@@ -13095,6 +13313,7 @@ document.addEventListener('click', async e => {
     return;
   }
   if (a.startsWith('sf-')) return azioneSpese(a, el);
+  if (a === 'comando') return formComando();
   if (a === 'all-apri') { const x = st.scadenze.find(z => z.id === el.dataset.id) || st.eventi.find(z => z.id === el.dataset.id); return x && apriAllegati(x); }
   if (/^(zip|doc|cartella|mobile|copie)-/.test(a)) return azioneArchivio(a, el);
   if (a.startsWith('firma-')) return azioneFirma(a, el);
