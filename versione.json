@@ -2,21 +2,21 @@
   "app": {
     "versione": "1.2.28",
     "data": "2026-12-10",
-    "note": "Comandi: icona del registratore al posto del microfono.",
+    "note": "Icona del microfono stilizzata nei Comandi.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.11.4",
+    "versione": "0.11.5",
     "data": "2026-12-10",
-    "note": "Pulsante Comandi più leggibile, con l'icona del registratore.",
+    "note": "Icona del microfono stilizzata nel pulsante Comandi.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "4d7a9b9cdea254325f77fdad69c9825d32af1bfd895723dac9f8083520588f71"
+    "sha256": "237c187d4898bcfe98d105d3dc876a81cd939a048619c4c4b2c2741be1433c02"
   },
   "html": {
     "agenteMin": "0.10.22",
     "versione": "1.2.28",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "11d8ed29f848a777c00a093c573d36e6914bf7c262bf2c7baf828516c7cfdee2"
+    "sha256": "4a0a8f7dae09176d6d6a8c53918e53a4575e88e6003754026420a3650c865f39"
   },
   "apk": {
     "versionCode": 186,

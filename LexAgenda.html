@@ -549,6 +549,7 @@ a.btn.primary { color: var(--btn-ink, var(--accent-ink)); }
 .btn.primary:hover { filter: brightness(1.08); }
 .btn.ghost { border-color: transparent; background: none; color: var(--muted); }
 .btn.ghost:hover { color: var(--ink); background: var(--sunk); }
+.ico-mic{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em;flex:none}
 .btn.cmd-btn { background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.4); border-radius: 999px; padding: 6px 14px; }
 .btn.cmd-btn:hover { background: rgba(255,255,255,.28); color: #fff; border-color: rgba(255,255,255,.6); }
 .btn.danger { color: var(--crit); }
@@ -1071,7 +1072,7 @@ input[type=url] { background: var(--surface); border: 1px solid var(--line); bor
       <button id="n-impostazioni" data-v="impostazioni">Impostazioni</button>
     </nav>
     <div class="tools">
-      <button class="btn cmd-btn" data-a="comando" title="Comandi scritti o vocali: crea fascicoli, adempimenti, scadenze, mediazioni">🎙️ Comandi</button>
+      <button class="btn cmd-btn" data-a="comando" title="Comandi scritti o vocali: crea fascicoli, adempimenti, scadenze, mediazioni"><svg class="ico-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg> Comandi</button>
       <select id="f-avv" aria-label="Filtra per avvocato"><option value="">Tutti gli avvocati</option></select>
     </div>
   </div>
@@ -2925,7 +2926,7 @@ function formComando(testo0) {
     <div><div class="eyebrow">Agente</div><h2>Comandi</h2></div>
     <p class="muted" style="margin:0">Scrivi o detta che cosa creare: fascicoli, adempimenti, scadenze, mediazioni e negoziazioni. Prima di salvare vedi sempre il modulo già compilato.</p>
     <label class="f"><span>Comando</span><textarea id="fc-t" rows="3" placeholder="Es. nuovo adempimento notificare il ricorso a Bianchi nel fascicolo Rossi il 12 febbraio alle 10:30 urgente">${esc(testo0 || '')}</textarea></label>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="fc-mic">🎙️ Detta</button><button class="btn primary" type="submit">Interpreta</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="fc-mic"><svg class="ico-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg> Detta</button><button class="btn primary" type="submit">Interpreta</button></div>
     <div id="fc-ris"></div>
     <details><summary class="muted">Esempi</summary><ul style="margin:8px 0 0;padding-left:18px"><li>Nuovo adempimento notificare il ricorso a Bianchi nel fascicolo Rossi il 12 febbraio alle 10:30 urgente</li><li>Ricordami di depositare la memoria per la causa 1234/2026 entro il 15 gennaio</li><li>Nuova mediazione risarcimento danni istante Rossi contro Bianchi il 3 marzo alle 15</li><li>Nuova negoziazione assistita sinistro stradale risposta entro 15 gennaio termine 10 marzo</li><li>Nuovo fascicolo cliente Esposito contro Romano RG 4521/2026 Tribunale di Nocera Inferiore attore</li></ul></details></form>`);
   const NOME = { adempimento: 'Adempimento', mediazione: 'Mediazione', negoziazione: 'Negoziazione assistita', fascicolo: 'Nuovo fascicolo' };
@@ -2944,9 +2945,9 @@ function formComando(testo0) {
   $('#fc').addEventListener('submit', e => { e.preventDefault(); interpreta(); });
   $('#fc-mic').addEventListener('click', () => {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return toast('Il riconoscimento vocale non è disponibile in questo browser: usa Chrome o Edge, oppure scrivi il comando.');
-    const rc = new SR(); rc.lang = 'it-IT'; rc.interimResults = false; $('#fc-mic').textContent = '🎙️ Ascolto…';
+    const rc = new SR(); rc.lang = 'it-IT'; rc.interimResults = false; $('#fc-mic').innerHTML = '<svg class="ico-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg> Ascolto…';
     rc.onresult = e => { $('#fc-t').value = e.results[0][0].transcript; interpreta(); };
-    rc.onerror = () => toast('Non ho sentito nulla o il microfono non è consentito: riprova.'); rc.onend = () => { const b = $('#fc-mic'); if (b) b.textContent = '🎙️ Detta'; };
+    rc.onerror = () => toast('Non ho sentito nulla o il microfono non è consentito: riprova.'); rc.onend = () => { const b = $('#fc-mic'); if (b) b.innerHTML = '<svg class="ico-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg> Detta'; };
     try { rc.start(); } catch (e) {}
   });
   setTimeout(() => { const t = $('#fc-t'); if (t) t.focus(); }, 50);
