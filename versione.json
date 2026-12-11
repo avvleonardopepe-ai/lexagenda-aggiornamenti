@@ -2,21 +2,21 @@
   "app": {
     "versione": "1.2.28",
     "data": "2026-12-10",
-    "note": "Agente a comandi con microfono: crea fascicoli, adempimenti, scadenze, mediazioni e negoziazioni a voce o scrivendo, con bozza da confermare.",
+    "note": "Comandi: icona del registratore al posto del microfono.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.11.3",
+    "versione": "0.11.4",
     "data": "2026-12-10",
-    "note": "Agente a comandi (scritti o dettati) per creare fascicoli, adempimenti, scadenze, mediazioni e negoziazioni; riceve dal telefono anche i fascicoli.",
+    "note": "Pulsante Comandi più leggibile, con l'icona del registratore.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "068f7fbd0c93c31679a6a50e94df9694ef46e51f26cfb3b42d5d6137795ce23e"
+    "sha256": "4d7a9b9cdea254325f77fdad69c9825d32af1bfd895723dac9f8083520588f71"
   },
   "html": {
     "agenteMin": "0.10.22",
     "versione": "1.2.28",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "cdb6da7303bfc58ca33636416692e171f3ef1a779d3f987f35bf0595015312d4"
+    "sha256": "11d8ed29f848a777c00a093c573d36e6914bf7c262bf2c7baf828516c7cfdee2"
   },
   "apk": {
     "versionCode": 184,
