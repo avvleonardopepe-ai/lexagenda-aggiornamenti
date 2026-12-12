@@ -2814,15 +2814,23 @@ const LXCMD = (() => {
   /* ricerca del fascicolo per nome, RG o ufficio */
   function cercaFascicolo(testo, fascicoli) {
     const t = sen(testo).replace(/[^a-z0-9\/ ]/g, ' ').replace(/\s+/g, ' ').trim(); if (!t || !fascicoli || !fascicoli.length) return [];
-    const stop = new Set(['di', 'del', 'della', 'dei', 'da', 'il', 'la', 'le', 'lo', 'per', 'con', 'contro', 'c', 'srl', 'spa', 'snc', 'sas', 'condominio', 'fascicolo', 'pratica', 'causa', 'nel', 'nella', 'al', 'a', 'e']);
-    const parole = t.split(' ').filter(w => w.length > 1 && !stop.has(w));
+    const stop = new Set(['di', 'del', 'della', 'dei', 'da', 'il', 'la', 'le', 'lo', 'per', 'con', 'contro', 'c', 'vs', 'srl', 'spa', 'snc', 'sas', 'condominio', 'cond', 'fascicolo', 'pratica', 'causa', 'nel', 'nella', 'al', 'a', 'e']);
+    const sp = t.split(/\s+(?:c|c\/|vs|contro)\s+/), pc = sp[0], pk = sp.slice(1).join(' ');
+    const parole = x => x.split(' ').filter(w => w.length > 1 && !stop.has(w));
+    const frase = x => parole(x).join(' ');
     const rg = /\b(\d{1,6}\/\d{2,4})\b/.exec(t);
     const out = [];
     for (const f of fascicoli) {
-      const campi = [f.cliente, f.controparte].map(sen), hay = [f.cliente, f.controparte, f.rg, f.ufficio, f.giudice].map(sen).join(' ');
+      const cl = sen(f.cliente), co = sen(f.controparte), hay = [f.cliente, f.controparte, f.rg, f.ufficio, f.giudice].map(sen).join(' ');
+      const w = x => x.split(/[^a-z0-9]+/);
       let sc = 0;
       if (rg && sen(f.rg) === rg[1]) sc += 10;
-      for (const w of parole) { if (campi.some(c => c.split(/[^a-z0-9]+/).includes(w))) sc += 3; else if (hay.includes(w)) sc += 1; }
+      for (const x of parole(pc)) { if (w(cl).includes(x)) sc += 3; else if (w(co).includes(x)) sc += 2; else if (hay.includes(x)) sc += 1; }
+      for (const x of parole(pk)) { if (w(co).includes(x)) sc += 3; else if (w(cl).includes(x)) sc += 2; else if (hay.includes(x)) sc += 1; }
+      const fc = frase(pc), fk = frase(pk);
+      if (fc.length > 3 && w(cl).join(' ').includes(w(fc).join(' '))) sc += 4;
+      if (fk.length > 3 && w(co).join(' ').includes(w(fk).join(' '))) sc += 4;
+      if (/\bcond/.test(pc) && /\bcondomini/.test(cl)) sc += 1;
       if (sc > 0) out.push({ id: f.id, punti: sc, f });
     }
     return out.sort((a, b) => b.punti - a.punti);
@@ -2834,7 +2842,9 @@ const LXCMD = (() => {
     s = s.replace(/^\s*(?:ok\s+)?(?:lex(?:agenda)?[,\s]+)?(?:per favore|per piacere|puoi|potresti|vorrei|voglio|devo|dovrei)?\s*/i, '').replace(/^\s*(?:creare|crea|creami|aggiungi|aggiungere|inserisci|inserire|registra|registrare|apri|aprire|fissa|fissare|metti|mettere|imposta|segna|nuov[oa])\s+(?:un[ao']?\s*)?/i, m => m);
     const sn = sen(s);
     let tipo = '';
-    if (/\b(negoziazione|negoziazione assistita)\b/.test(sn)) tipo = 'negoziazione';
+    if (/\b(?:pro ?-?forma|avviso di parcella|nota (?:spese|di parcella|pro))\b/.test(sn)) tipo = 'proforma';
+    else if (/^\s*(?:nuov[oa]\s+)?(?:una\s+|la\s+)?(?:fattura|prospetto di fattura)\b/.test(sn) || /\b(?:emetti|emettere|prepara|preparare|preparami)\s+(?:una\s+|la\s+)?(?:fattura|prospetto)/.test(sn)) tipo = 'fattura';
+    else if (/\b(negoziazione|negoziazione assistita)\b/.test(sn)) tipo = 'negoziazione';
     else if (/\bmediazione\b/.test(sn)) tipo = 'mediazione';
     else if (/\bfascicolo\b/.test(sn) && /\b(nuovo|crea|creare|apri|aprire|aggiungi|inserisci|registra)\b/.test(sn) && !/\b(adempimento|scadenza|promemoria|mediazione|negoziazione)\b/.test(sn)) tipo = 'fascicolo';
     else if (/\b(adempimento|scadenza|promemoria|ricordami|ricordarmi|ricorda|da fare|appuntamento)\b/.test(sn)) tipo = 'adempimento';
@@ -2842,6 +2852,7 @@ const LXCMD = (() => {
     if (!tipo) { const dd = trovaData(s, oggi); if (dd.data) tipo = 'adempimento'; else return { errore: 'Non ho capito che cosa creare. Comincia con «nuovo fascicolo», «nuovo adempimento», «nuova scadenza», «nuova mediazione» o «nuova negoziazione».' }; }
 
     if (tipo === 'fascicolo') return fascicolo(s, sn, fascicoli, avvisi);
+    if (tipo === 'proforma' || tipo === 'fattura') return documento(s, tipo, fascicoli, avvisi, oggi);
 
     /* ora e date */
     let rest = s, ora = '', data = '', rispostaEntro = '', termine = '';
@@ -2889,6 +2900,20 @@ const LXCMD = (() => {
     return finale(tipo, campi, fascTxt, fascicoli, avvisi, `${neg ? 'Negoziazione assistita' : 'Mediazione'}${oggetto ? ' «' + oggetto + '»' : ''}${data ? ', incontro il ' + fm(data) : ''}${ora ? ' alle ' + ora : ''}`);
   }
 
+  function documento(s, tipo, fascicoli, avvisi, oggi) {
+    let r = s, importo = '';
+    let m = /(?:\b(?:importo(?:\s+(?:di|pari\s+a))?|di|per)\s+)?(?:€\s*(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)|(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:euro|€))/i.exec(r);
+    if (m) { importo = (m[1] || m[2]).replace(/\./g, '').replace(',', '.'); r = r.replace(m[0], ' '); }
+    r = r.replace(/\b(?:nuov[oa]|(?:una|un|la|il|lo)(?=\s)|pro ?-?forma|avviso\s+di\s+parcella|nota(?:\s+(?:spese|di\s+parcella))?|prospetto(?:\s+di)?|fattura)\b/gi, ' ');
+    r = pulisci(r).replace(/^(?:(?:nel|nella|per\s+il|per\s+la|per|sul|sulla|del|della|di|a|al|alla|in)\s+)+/i, '');
+    r = r.replace(/^(?:(?:fascicolo|pratica|causa|procedimento|cliente)\s+)+(?:(?:di|del|della|n\.?)\s+)?/i, '');
+    r = pulisci(r).replace(/\s+(?:di|del|per|il|la|a)$/i, '');
+    const nome = tipo === 'fattura' ? 'Prospetto di fattura' : 'Pro-forma (avviso di parcella)';
+    if (!r) avvisi.push('Manca il fascicolo: dì «nel fascicolo» e il nome del cliente o di una parte.');
+    const campi = { tipo, importo, data: oggi, fascicoloId: '' };
+    return finale(tipo, campi, r ? [r] : [], fascicoli, avvisi, nome + (importo ? ' di € ' + importo.replace('.', ',') : ''));
+  }
+
   function fm(d) { const [y, m, g] = d.split('-'); return `${Number(g)}/${m}/${y}`; }
   function finale(tipo, campi, fascTxt, fascicoli, avvisi, riepilogo) {
     let candidati = [];
@@ -2921,6 +2946,18 @@ const LXCMD = (() => {
 /*CMD-FINE*/
 
 /* ---------- agente a comandi (scritti o dettati) ---------- */
+function apriDocumentoCmd(r) {
+  const c = r.campi, f = c.fascicoloId ? fasc(c.fascicoloId) : null;
+  if (!f) return toast('Non ho individuato il fascicolo: scegli il fascicolo nello strumento di calcolo fattura.');
+  scegliFascicoloCalc(f.id);
+  const x = st.calc.f, ass = (f.parti || []).find(p => p.ruolo === 'assistito');
+  x.doc = c.tipo === 'proforma' ? 'proforma' : 'fattura'; x.data = c.data || oggi(); x.destinatario = f.cliente || '';
+  if (ass && ass.cf) x.cf = ass.cf;
+  x.voci[0].descr = `Compenso per prestazioni professionali${f.ufficio ? ` – ${f.ufficio}` : ''}${f.rg ? `, R.G. ${f.rg}` : ''}${f.cliente && f.controparte ? `, ${f.cliente} c/ ${f.controparte}` : ''}`;
+  if (c.importo) x.voci[0].importo = String(c.importo).replace('.', ',');
+  st.calc.sezione = 'fattura'; st.view = 'strumenti'; window.scrollTo(0, 0); render();
+  toast(`${x.doc === 'proforma' ? 'Pro-forma' : 'Prospetto fattura'} preparato per ${f.cliente || 'il fascicolo'}: controlla le voci.`);
+}
 function formComando(testo0) {
   modal(`<form id="fc" class="stack">
     <div><div class="eyebrow">Agente</div><h2>Comandi</h2></div>
@@ -2929,7 +2966,7 @@ function formComando(testo0) {
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="fc-mic"><svg class="ico-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg> Detta</button><button class="btn primary" type="submit">Interpreta</button></div>
     <div id="fc-ris"></div>
     <details><summary class="muted">Esempi</summary><ul style="margin:8px 0 0;padding-left:18px"><li>Nuovo adempimento notificare il ricorso a Bianchi nel fascicolo Rossi il 12 febbraio alle 10:30 urgente</li><li>Ricordami di depositare la memoria per la causa 1234/2026 entro il 15 gennaio</li><li>Nuova mediazione risarcimento danni istante Rossi contro Bianchi il 3 marzo alle 15</li><li>Nuova negoziazione assistita sinistro stradale risposta entro 15 gennaio termine 10 marzo</li><li>Nuovo fascicolo cliente Esposito contro Romano RG 4521/2026 Tribunale di Nocera Inferiore attore</li></ul></details></form>`);
-  const NOME = { adempimento: 'Adempimento', mediazione: 'Mediazione', negoziazione: 'Negoziazione assistita', fascicolo: 'Nuovo fascicolo' };
+  const NOME = { adempimento: 'Adempimento', mediazione: 'Mediazione', negoziazione: 'Negoziazione assistita', fascicolo: 'Nuovo fascicolo', proforma: 'Pro-forma', fattura: 'Prospetto di fattura' };
   const interpreta = () => {
     const r = LXCMD.interpreta($('#fc-t').value, { fascicoli: st.fascicoli.filter(f => f.stato !== 'archiviato'), oggi: oggi() }), z = $('#fc-ris');
     if (r.errore) { z.innerHTML = `<p class="notice" style="margin:0">${esc(r.errore)}</p>`; return; }
@@ -2937,6 +2974,7 @@ function formComando(testo0) {
     z.innerHTML = `<div class="card" style="padding:12px;display:grid;gap:6px"><div class="eyebrow">Ho capito</div><b>${esc(NOME[r.tipo])}</b><div>${esc(r.riepilogo)}</div>${f ? `<div class="muted">Fascicolo: ${esc(f.ufficio)} · RG ${esc(f.rg)} · ${esc(f.cliente || '')}</div>` : ''}${r.avvisi.map(a => `<p class="notice" style="margin:0">${esc(a)}</p>`).join('')}<div><button type="button" class="btn primary" id="fc-apri">Apri il modulo e conferma</button></div></div>`;
     $('#fc-apri').addEventListener('click', () => {
       const c = r.campi; chiudi();
+      if (r.tipo === 'proforma' || r.tipo === 'fattura') return apriDocumentoCmd(r);
       if (r.tipo === 'adempimento') formAdempimentoLibero({ titolo: c.titolo, data: c.data || oggi(), ora: c.ora, categoria: c.categoria, priorita: c.priorita, nota: c.nota, fascicoloId: c.fascicoloId });
       else if (r.tipo === 'fascicolo') formFascicolo({ cliente: c.cliente, controparte: c.controparte, ufficio: c.ufficio, rg: c.rg, rito: c.rito, posizione: c.posizione, giudice: c.giudice });
       else formMediazione(null, c);

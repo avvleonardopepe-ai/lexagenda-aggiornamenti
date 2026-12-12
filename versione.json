@@ -2,21 +2,21 @@
   "app": {
     "versione": "1.2.28",
     "data": "2026-12-10",
-    "note": "Icona del microfono stilizzata nei Comandi.",
+    "note": "Comandi: riconoscimento del fascicolo dal nome delle parti e nota pro-forma con i dati del fascicolo.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.11.5",
+    "versione": "0.11.6",
     "data": "2026-12-10",
-    "note": "Icona del microfono stilizzata nel pulsante Comandi.",
+    "note": "Comandi: riconoscimento del fascicolo dal nome delle parti («condominio San Michele c Lamberti») e nuova nota pro-forma / prospetto di fattura con i dati del fascicolo.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "237c187d4898bcfe98d105d3dc876a81cd939a048619c4c4b2c2741be1433c02"
+    "sha256": "2d8bd8e93b9a853b76421d2f2517ee232d27d48f48ea03dc06ce465202f6cd26"
   },
   "html": {
     "agenteMin": "0.10.22",
     "versione": "1.2.28",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "4a0a8f7dae09176d6d6a8c53918e53a4575e88e6003754026420a3650c865f39"
+    "sha256": "56b10c107e5b5326140b803a5bd7dcc9ca0a6000eda0a2ae5197ad9d4ed9879e"
   },
   "apk": {
     "versionCode": 188,
