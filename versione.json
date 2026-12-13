@@ -10,13 +10,13 @@
     "data": "2026-12-10",
     "note": "Comandi: riconoscimento del fascicolo dal nome delle parti («condominio San Michele c Lamberti») e nuova nota pro-forma / prospetto di fattura con i dati del fascicolo.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "df0887f6a74ce1884a8bb3fbe9659b708ca38a0dc6adb9943acac3ffb19c376d"
+    "sha256": "eaa3a0a5bdbf4e6c0e6416e8d5335065eb2fc993d9ccd641941a72147746b469"
   },
   "html": {
     "agenteMin": "0.10.22",
     "versione": "1.2.28",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "5b531c6a5334dcd68e24d45199e43a7b52dc20a600dd9ccea3fc7db2f2478dcb"
+    "sha256": "181d464c068013969ff577a1173d2a6c083a21c6f90821b5eeae2049a740c171"
   },
   "apk": {
     "versionCode": 188,
