@@ -1,8 +1,8 @@
 {
   "app": {
-    "versione": "1.3.5",
+    "versione": "1.3.6",
     "data": "2026-12-14",
-    "note": "LexPEC: posta a tutta larghezza, selettore delle caselle PEC ed email, invio più rapido e firma per ogni casella.",
+    "note": "LexPEC: posta a tutta larghezza, selettore delle caselle, invio più rapido e firma per ogni casella; selezione di più messaggi (pressione prolungata o Ctrl+clic) per segnarli letti o da leggere, spostarli, eliminarli, scaricarli, inoltrarli o condividerli; pulsante per chiudere il menu laterale.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
@@ -10,13 +10,13 @@
     "data": "2026-12-14",
     "note": "LexPEC: posta a tutta larghezza, selettore delle caselle PEC ed email, invio più rapido (la copia in Inviata viene salvata in background) e firma per ogni casella.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "7b248db0b85ef974e66244fcda97586cc472ac5cf6dd63dd1fd2bb581d74b896"
+    "sha256": "a76d335959ea60331f8b88821cd380fc296e83fd53f41fce4ce217c57f786409"
   },
   "html": {
     "agenteMin": "0.11.8",
-    "versione": "1.3.5",
+    "versione": "1.3.6",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "a66abe38323c9fd51cd0ae0c84f02a369d2fd8c6d442a151596df40e19d5b621"
+    "sha256": "13d8870d3b8231cc08691d6b1683d06e4db583abbb2950bdd9c37d6086e04c60"
   },
   "apk": {
     "versionCode": 188,
