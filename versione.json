@@ -1,22 +1,22 @@
 {
   "app": {
-    "versione": "1.3.4",
-    "data": "2026-12-13",
-    "note": "LexPEC: la posta PEC ed email dentro LexAgenda, con lettura, risposta e invio, anteprima di PDF, Word, Excel e ZIP, più gestori PEC ed email e ricerca anche nel contenuto degli allegati.",
+    "versione": "1.3.5",
+    "data": "2026-12-14",
+    "note": "LexPEC: posta a tutta larghezza, selettore delle caselle PEC ed email, invio più rapido e firma per ogni casella.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.11.8",
-    "data": "2026-12-13",
-    "note": "LexPEC: nuova sezione per leggere e inviare PEC ed email dalle caselle collegate, più gestori (Legalmail, Namirial, Poste, TIM PEC e altri) con il server di invio corretto, e ricerca anche dentro gli allegati (PDF, Word, Excel, ZIP, p7m).",
+    "versione": "0.11.9",
+    "data": "2026-12-14",
+    "note": "LexPEC: posta a tutta larghezza, selettore delle caselle PEC ed email, invio più rapido (la copia in Inviata viene salvata in background) e firma per ogni casella.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "f0e75a297e80b02d01cb8af38df1a2b8e6d863017d3e33277db542ac292a0047"
+    "sha256": "7b248db0b85ef974e66244fcda97586cc472ac5cf6dd63dd1fd2bb581d74b896"
   },
   "html": {
     "agenteMin": "0.11.8",
-    "versione": "1.3.4",
+    "versione": "1.3.5",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "181d464c068013969ff577a1173d2a6c083a21c6f90821b5eeae2049a740c171"
+    "sha256": "a66abe38323c9fd51cd0ae0c84f02a369d2fd8c6d442a151596df40e19d5b621"
   },
   "apk": {
     "versionCode": 188,
