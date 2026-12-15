@@ -1,8 +1,8 @@
 {
   "app": {
-    "versione": "1.3.7",
+    "versione": "1.3.8",
     "data": "2026-12-15",
-    "note": "Fascicoli: contatti con PEC, email, WhatsApp e telefono; condivisione di una singola udienza o scadenza. LexPEC: immagini nella firma.",
+    "note": "Fascicoli: contatti con PEC, email, WhatsApp e telefono; condivisione di una singola udienza o scadenza. LexPEC: immagini nella firma; in LexPEC si ascoltano in anteprima gli allegati audio (mp3, m4a, wav, ogg) e si guardano i video (mp4, webm).",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
@@ -10,13 +10,13 @@
     "data": "2026-12-15",
     "note": "Fascicoli: contatti (cliente, CTU, CTP, avvocato della controparte) con PEC, email e WhatsApp; pagoPA predisposto dal fascicolo; deposito con apertura di SLpct; condivisione di una singola udienza o scadenza. LexPEC: immagini nella firma.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "c035c5552a9e0a007bbf4f47e2d2f5d17febafdf581831f88a39a63f25149a31"
+    "sha256": "37b95e9101a81177935bc3f6110f609e967a3889e1662dcdd146050ca213cfa0"
   },
   "html": {
     "agenteMin": "0.11.8",
-    "versione": "1.3.7",
+    "versione": "1.3.8",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "66ea0f55c96a109bc767df84b619b6c6e4db28765f8d280fba73a23dba74c207"
+    "sha256": "e3b553c5769fc0aa46808a1bfcb679077cbbd2f5aaa210bb05b8cb2ad2f7fd81"
   },
   "apk": {
     "versionCode": 196,
