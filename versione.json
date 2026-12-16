@@ -6,17 +6,17 @@
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.11.11",
-    "data": "2026-12-15",
-    "note": "«Apri con LexPosta» per i file .eml, .mbox e .p7m: dal menu del tasto destro di Windows il file si apre direttamente in LexAgenda, sezione LexPosta.",
+    "versione": "0.11.12",
+    "data": "2026-12-16",
+    "note": "Fascicolo rinnovato: barra dei comandi (evento, adempimento, termini, PCT, deposito, PEC, pagamento, compenso, pro-forma), righe con menu, dati leggibili; pagoPA in tre passi; nuovi termini (281-duodecies c. 4, 352, 275-bis, 189); LexPosta a tutta larghezza; scheda Smistamento con creazione di adempimenti; tolta la scheda Note.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "6f3f02d7d1be095fa74d221ae76a1909db97ef2d14c2d5b34d8c03b2d41333a1"
+    "sha256": "1ae79a3d75b2c51227768f3348157e4e84a31d45309ebffb20fd8ce53408b6ea"
   },
   "html": {
     "agenteMin": "0.11.8",
     "versione": "1.4.0",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "b66107d338b51b8a097df502b2c7ca6cde08a55375b4e7c1a7f0d9620d83a782"
+    "sha256": "68e4e893105ff07e02c2d1fb77fc3ba9200ceb5787c004c19a3fcb6fb95988e9"
   },
   "apk": {
     "versionCode": 196,

@@ -765,6 +765,36 @@ h2 { font-size: 20px; line-height: 1.3; }
 .posta-tabs .seg button { padding: 8px 14px; font-size: 14px; white-space: nowrap; }
 .posta-tabs .seg button[aria-pressed="true"] .muted { color: inherit; opacity: .75; }
 #lexpec-host { padding-top: 0; padding-bottom: 24px; }
+
+/* fascicolo: barra dei comandi, righe con menu, colonna dei dati */
+.tbar { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.tg-gr { display: flex; flex: 1 1 auto; gap: 2px; padding-right: 8px; border-right: 1px solid var(--line); }
+.tg-gr > .tb { flex: 1 1 0; }
+.tg-gr:last-child { border-right: 0; padding-right: 0; }
+.tb { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 78px; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: 500 12px var(--f-body); cursor: pointer; text-decoration: none; }
+.tb svg { width: 22px; height: 22px; fill: none; stroke: var(--accent); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.tb:hover { background: var(--accent-soft); color: var(--accent); }
+.tb:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (max-width: 760px) { .tg-gr { border-right: 0; padding-right: 0; } .tb { min-width: 64px; } }
+.sez > .sh { border-radius: 8px 8px 0 0; }
+.g .gt .tg { display: inline-block; margin: 0 6px 2px 0; vertical-align: 1px; padding: 2px 7px; font-size: 10px; }
+.az { flex-wrap: wrap; align-items: center; }
+.mn { position: relative; }
+.mn > summary { list-style: none; cursor: pointer; min-width: 34px; justify-content: center; letter-spacing: .1em; }
+.mn > summary::-webkit-details-marker { display: none; }
+.mn-l { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; display: flex; flex-direction: column; min-width: 190px; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.16); }
+.mn-l button { all: unset; box-sizing: border-box; padding: 8px 10px; border-radius: 6px; font: 500 13px var(--f-body); color: var(--ink); cursor: pointer; white-space: nowrap; }
+.mn-l button:hover, .mn-l button:focus-visible { background: var(--accent-soft); color: var(--accent); }
+.mn-l button.rm { color: var(--crit); }
+.fz-det > summary { height: auto; min-height: 48px; padding: 10px 16px; flex-wrap: wrap; row-gap: 2px; }
+.fz-det > summary .n { max-width: none; white-space: normal; text-align: right; overflow: visible; }
+#lexpec-host { max-width: none; padding-left: 12px; padding-right: 12px; }
+.pp-passi { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; counter-reset: pp; font-size: 12px; }
+.pp-passi li { flex: 1; padding: 6px 8px; border-radius: 6px; background: var(--sunk); color: var(--muted); counter-increment: pp; }
+.pp-passi li::before { content: counter(pp) ' · '; }
+.pp-passi li.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.pp-s { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.pp-h { font: 600 14px var(--f-body); }
 body.lexpec-on #app { padding-bottom: 12px !important; min-height: 0 !important; }
 .lexpec-frame { width: 100%; height: max(560px, calc(100vh - 110px)); border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); display: block; }
 .livelli { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
@@ -904,10 +934,11 @@ mark.mod-campo { background: color-mix(in srgb, var(--accent) 16%, transparent);
 #agg-prog{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;gap:10px;align-items:center;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 16px;box-shadow:0 6px 22px rgba(0,0,0,.18);font-size:13px;max-width:calc(100vw - 32px)}
 @keyframes imp-flash{0%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 3px transparent}}
 .imp-flash{animation:imp-flash 1.8s ease-out 1}
-.fcols { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 16px; align-items: start; }
-.wrap:has(.fcols) { max-width: 1280px; }
+.fcols { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
+.wrap:has(.fcols) { max-width: 1480px; }
 .fmain, .fside { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.sez, .fz-det { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.sez, .fz-det { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.fz-det { overflow: hidden; }
 .sh, .fz-det > summary { display: flex; align-items: center; gap: 10px; height: 48px; box-sizing: border-box; padding: 0 16px; font: 600 17px var(--f-display); list-style: none; }
 .sh .n, .fz-det > summary .n { margin-left: auto; font: 500 11px var(--f-data); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 55%; }
 .fz-det > summary { cursor: pointer; }
@@ -928,10 +959,12 @@ mark.mod-campo { background: color-mix(in srgb, var(--accent) 16%, transparent);
 .fz-det[data-k="doc"] > .section > .head { margin: 0; }
 .fz-det > .section { display: flex; flex-direction: column; gap: 10px; }
 .fside .facts { grid-template-columns: 1fr; gap: 6px; }
-.fside .facts > div { display: flex; justify-content: space-between; gap: 10px; }
+.fside .facts > div { display: flex; flex-direction: column; gap: 2px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.fside .facts > div:last-child { border-bottom: 0; }
 .fside .facts dt, .fside .facts dd { margin: 0; }
-.fside .facts dd { text-align: right; }
-.g { display: grid; grid-template-columns: 56px minmax(0, 1fr) 84px 270px; column-gap: 14px; align-items: center; padding: 0 16px; min-height: 56px; border-top: 1px solid var(--line); }
+.fside .facts dd { text-align: left; overflow-wrap: anywhere; min-width: 0; }
+.fside .facts dd .parte { display: block; padding: 1px 0; }
+.g { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; column-gap: 14px; align-items: center; padding: 8px 16px; min-height: 56px; border-top: 1px solid var(--line); }
 .g.t { min-height: 34px; background: var(--sunk); border-top: 0; }
 .g.t > span { font: 500 11px var(--f-data); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .g:first-child { border-top: 0; }
@@ -967,7 +1000,7 @@ mark.mod-campo { background: color-mix(in srgb, var(--accent) 16%, transparent);
 .fz-az .linkish { }
 .fz-fine { display: flex; gap: 8px; flex-wrap: wrap; padding: 2px; }
 @media (max-width: 1000px) { .fcols { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 760px) { .g { grid-template-columns: 44px minmax(0, 1fr) 76px; padding: 10px 14px; } .g .az { grid-column: 1 / -1; justify-content: flex-start; flex-wrap: wrap; padding-top: 6px; } .g.t .az { display: none; } }
+@media (max-width: 760px) { .g { grid-template-columns: 44px minmax(0, 1fr); padding: 10px 14px; } .g .az { grid-column: 1 / -1; justify-content: flex-start; flex-wrap: wrap; padding-top: 6px; } .g.t .az { display: none; } }
 .fdoc { position: fixed; z-index: 30; display: flex; flex-direction: column; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 10px 40px rgb(0 0 0 / .35); resize: both; overflow: hidden; min-width: 280px; min-height: 180px; max-width: 100vw; max-height: 100vh; }
 .fdoc[hidden] { display: none; }
 .fdoc-bar { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; background: var(--accent); color: var(--accent-ink); cursor: move; user-select: none; touch-action: none; }
@@ -1092,8 +1125,8 @@ input[type=url] { background: var(--surface); border: 1px solid var(--line); bor
       <button id="n-strumenti" data-v="strumenti">Strumenti</button>
       <button id="n-adempimenti" data-v="adempimenti">Adempimenti</button>
       <button id="n-mediazioni" data-v="mediazioni">Mediazioni e negoziazioni</button>
-      <button id="n-note" data-v="note">Note <span class="count" id="note-count" hidden></span></button>
-      <button id="n-posta" data-v="posta">Posta <span class="count" id="posta-count" hidden></span></button>
+      
+      <button id="n-posta" data-v="posta" title="Smistamento della posta: aggancia PEC ed email ai fascicoli, crea fascicoli, mediazioni e adempimenti">Smistamento <span class="count" id="posta-count" hidden></span></button>
       <button id="n-pec" data-v="pec" title="LexPosta: leggi e invia PEC ed email dalle tue caselle">LexPosta <span class="count" id="pec-count" hidden></span></button>
       <button id="n-impostazioni" data-v="impostazioni">Impostazioni</button>
     </nav>
@@ -1434,6 +1467,30 @@ const TIPI_EVENTO = {
       { titolo: 'Comparse conclusionali', tipo: 'perentorio', norma: 'art. 189, c. 1, n. 2, c.p.c.', ...indietro(ev.data, 30, esente) },
       { titolo: 'Note di replica', tipo: 'perentorio', norma: 'art. 189, c. 1, n. 3, c.p.c.', ...indietro(ev.data, 15, esente) }
     ]
+  },
+  appello352: {
+    label: 'Appello: udienza di rimessione in decisione (art. 352 c.p.c.)', dataLabel: 'Data dell\'udienza di rimessione in decisione',
+    gen: (ev, esente) => [
+      { titolo: 'Udienza di rimessione in decisione (appello)', tipo: 'udienza', norma: 'art. 352 c.p.c.', data: ev.data, calcolo: ['data fissata dal consigliere istruttore'] },
+      { titolo: 'Note di precisazione delle conclusioni', tipo: 'perentorio', norma: 'art. 352, c. 1, c.p.c.', ...indietro(ev.data, 60, esente) },
+      { titolo: 'Comparse conclusionali', tipo: 'perentorio', norma: 'art. 352, c. 1, c.p.c.', ...indietro(ev.data, 30, esente) },
+      { titolo: 'Note di replica', tipo: 'perentorio', norma: 'art. 352, c. 1, c.p.c.', ...indietro(ev.data, 15, esente) }
+    ]
+  },
+  discussione275bis: {
+    label: 'Discussione orale davanti al collegio (art. 275-bis c.p.c.)', dataLabel: 'Data dell\'udienza di discussione davanti al collegio',
+    gen: (ev, esente) => [
+      { titolo: 'Udienza di discussione davanti al collegio', tipo: 'udienza', norma: 'art. 275-bis c.p.c.', data: ev.data, calcolo: ['data fissata dal giudice istruttore'] },
+      { titolo: 'Note di precisazione delle conclusioni', tipo: 'perentorio', norma: 'art. 275-bis, c. 1, c.p.c.', ...indietro(ev.data, 30, esente) },
+      { titolo: 'Comparse conclusionali', tipo: 'perentorio', norma: 'art. 275-bis, c. 1, c.p.c.', ...indietro(ev.data, 15, esente) }
+    ]
+  },
+  semplificatoTermini: {
+    label: 'Rito semplificato: termini concessi alla prima udienza (art. 281-duodecies, c. 4, c.p.c.)', dataLabel: 'Data della prima udienza in cui sono concessi i termini',
+    gen: (ev, esente) => { const t1 = avanti(ev.data, 20, esente), t2 = avanti(t1.data, 10, esente); return [
+      { titolo: 'Memoria: precisazione e modifica di domande, eccezioni e conclusioni, mezzi di prova e documenti', tipo: 'perentorio', norma: 'art. 281-duodecies, c. 4, c.p.c.', ...t1, calcolo: [...t1.calcolo, 'termine massimo di legge (20 giorni): verifica nel verbale quello concesso dal giudice'] },
+      { titolo: 'Memoria di replica e indicazione della prova contraria', tipo: 'perentorio', norma: 'art. 281-duodecies, c. 4, c.p.c.', ...t2, calcolo: ['10 giorni dalla scadenza del primo termine', ...t2.calcolo, 'termine massimo di legge (10 giorni): verifica nel verbale quello concesso dal giudice'] }
+    ]; }
   },
   semplificato: {
     label: 'Ricorso con decreto (rito semplificato o Giudice di Pace): udienza fissata dal giudice', dataLabel: 'Data dell\'udienza di comparizione', perRuolo: true,
@@ -2224,6 +2281,7 @@ function dataGriglia(iso, spento) {
   const d = D(iso), anno = d.getUTCFullYear() !== D(oggi()).getUTCFullYear() ? ' ' + String(d.getUTCFullYear()).slice(2) : '';
   return `<div class="gd"${spento ? ' style="color:var(--muted)"' : ''}><b class="num">${d.getUTCDate()}</b><span class="sub">${MESI[d.getUTCMonth()].slice(0, 3)}${anno}</span></div>`;
 }
+function menuAz(voci) { voci = voci.filter(Boolean); return voci.length ? `<details class="mn"><summary class="bp" aria-label="Altre azioni" title="Altre azioni">•••</summary><div class="mn-l">${voci.join('')}</div></details>` : ''; }
 function rigaF(s) {
   const ad = eAd(s), cat = ad ? AD_CAT.find(x => x[0] === s.categoria) : null, f = fasc(s.fascicoloId);
   const tipo = ad ? (cat ? cat[1] : 'Adempimento') : (TIPO_LABEL[s.tipo] || s.tipo);
@@ -2231,19 +2289,33 @@ function rigaF(s) {
   const fatta = s.stato === 'fatta', aperta = s.stato === 'aperta';
   const sub = [s.norma, ad && s.ora ? 'ore ' + s.ora : '', quando(s)].filter(Boolean).map(esc).join(' · ');
   const badge = (s.provvisoria && aperta ? ' <span class="pill prov">provvisoria</span>' : '') + (f && f.esempio ? ' <span class="pill ex">esempio</span>' : '') + (ad && (s.priorita === 'urgente' || s.priorita === 'importante') ? ` <span class="pill perentorio">${s.priorita === 'urgente' ? 'Urgente' : 'Importante'}</span>` : '');
-  const az = (aperta ? `<button class="bp pr" data-a="fatta" data-id="${s.id}" data-w>Fatto</button>` : '')
-    + (fatta && (s.tipo === 'udienza' || s.tipo === 'incontro') ? `<button class="bp" data-a="note-svolta" data-id="${s.id}" data-w>${s.noteSvolta ? 'Note' : '+ Note'}</button>` : '')
-    + (fatta ? `<button class="bp" data-a="riapri" data-id="${s.id}" data-w>Riapri</button>` : '')
-    + `<button class="bp" data-a="modifica-s" data-id="${s.id}" data-w>Modifica</button>`
-    + `<button class="bp" data-a="fc-ev" data-id="${s.id}" title="Condividi questa voce: data, ora, pratica e adempimenti collegati">Condividi</button>`
-    + (!fatta ? `<button class="bp" data-a="scad-come" data-id="${s.id}">Come è calcolata</button>` : '');
-  return `<div class="g${fatta ? ' sv' : ''}">${dataGriglia(s.data, !aperta)}<span class="gt"><b>${fatta ? '<span class="spunta" title="Fatto">✓</span> ' : ''}${esc(s.titolo)}</b>${badge}${String(s.noteSvolta || '').trim() ? simNota('vedi-note', s.id, 'Leggi le note') : ''}${sub ? `<br><span class="sub">${sub}</span>` : ''}</span><span class="tg${rosso ? ' t' : ''}">${esc(tipo)}</span><span class="az">${az}</span></div>`;
+  const w = canWrite;
+  const primo = aperta && w ? `<button class="bp pr" data-a="fatta" data-id="${s.id}" data-w>Fatto</button>` : fatta && w ? `<button class="bp" data-a="riapri" data-id="${s.id}" data-w>Riapri</button>` : '';
+  const menu = menuAz([
+    fatta && w && (s.tipo === 'udienza' || s.tipo === 'incontro') ? `<button data-a="note-svolta" data-id="${s.id}" data-w>${s.noteSvolta ? 'Note dell\'udienza' : 'Aggiungi note'}</button>` : '',
+    w ? `<button data-a="modifica-s" data-id="${s.id}" data-w>Modifica</button>` : '',
+    `<button data-a="fc-ev" data-id="${s.id}">Condividi</button>`,
+    !fatta ? `<button data-a="scad-come" data-id="${s.id}">Come è calcolata</button>` : ''
+  ]);
+  return `<div class="g${fatta ? ' sv' : ''}">${dataGriglia(s.data, !aperta)}<span class="gt"><span class="tg${rosso ? ' t' : ''}">${esc(tipo)}</span><b>${fatta ? '<span class="spunta" title="Fatto">✓</span> ' : ''}${esc(s.titolo)}</b>${badge}${String(s.noteSvolta || '').trim() ? simNota('vedi-note', s.id, 'Leggi le note') : ''}${sub ? `<br><span class="sub">${sub}</span>` : ''}</span><span class="az">${primo}${menu}</span></div>`;
 }
 function rigaEventoF(e) {
-  return `<div class="g">${dataGriglia(e.data)}<span class="gt"><b>${esc((TIPI_EVENTO[e.tipo] || {}).label || e.tipo)}</b>${rigaAll(e)}${e.descrizione ? `<br><span class="sub">${esc(e.descrizione)}</span>` : ''}</span><span class="tg">Evento</span><span class="az"><button class="bp" data-a="modifica-e" data-id="${e.id}" data-w>Modifica</button><button class="bp rm" data-a="elimina-e" data-id="${e.id}" data-w title="Elimina l'evento e le scadenze che ha generato">Elimina</button></span></div>`;
+  return `<div class="g">${dataGriglia(e.data)}<span class="gt"><span class="tg">Evento</span><b>${esc((TIPI_EVENTO[e.tipo] || {}).label || e.tipo)}</b>${rigaAll(e)}${e.descrizione ? `<br><span class="sub">${esc(e.descrizione)}</span>` : ''}</span><span class="az">${canWrite ? menuAz([`<button data-a="modifica-e" data-id="${e.id}" data-w>Modifica</button>`, `<button class="rm" data-a="elimina-e" data-id="${e.id}" data-w title="Elimina l'evento e le scadenze che ha generato">Elimina</button>`]) : ''}</span></div>`;
 }
 const sezFissa = (titolo, n, corpo) => `<section class="sez"><div class="sh"><span>${esc(titolo)}</span><span class="n">${esc(n)}</span></div><div class="cor">${corpo}</div></section>`;
-const testaGriglia = c2 => `<div class="g t"><span>Data</span><span>${c2}</span><span>Tipo</span><span class="az">Comandi</span></div>`;
+const testaGriglia = c2 => `<div class="g t"><span>Data</span><span>${c2}</span><span></span></div>`;
+const ICONE_FZ = {evento: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4M3 9h18"/><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M12 13v5M9.5 15.5h5"/></svg>', adem: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l2 2 4-4"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg>', termini: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>', pct: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V10M19 21V10M9 21v-7M15 21v-7M2 10l10-6 10 6"/></svg>', pec: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>', paga: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>', dep: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>', comp: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 19h2M12 19h4"/></svg>', pf: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg>'};
+/* barra dei comandi del fascicolo: le azioni più usate, sempre in alto */
+function barraFascicolo(f) {
+  const pda = pdaCorrente(), b = (a, k, l, t, x = '') => `<button class="tb" data-a="${a}" data-id="${f.id}" title="${esc(t)}" ${x}>${ICONE_FZ[k]}<span>${l}</span></button>`;
+  const pct = pda ? `<a class="tb pda-open" href="${esc(pda.url)}" target="_blank" rel="noopener" data-copia="${esc(datiRicerca(f))}" title="Apre ${esc(pda.nome)} e copia i dati del fascicolo per la ricerca">${ICONE_FZ.pct}<span>PCT</span></a>` : `<button class="tb" data-a="pda-imposta" title="Scegli il Punto di Accesso al PCT che usi" data-w>${ICONE_FZ.pct}<span>PCT</span></button>`;
+  return `<nav class="tbar" aria-label="Comandi del fascicolo">
+    ${canWrite ? `<div class="tg-gr">${b('evento', 'evento', 'Evento', 'Registra un evento: genera udienze e termini', 'data-w')}${b('adempimento', 'adem', 'Adempimento', 'Aggiungi un adempimento da fare', 'data-w')}</div>` : ''}
+    <div class="tg-gr">${b('strumenti-fasc', 'termini', 'Termini', 'Calcola i termini per questo fascicolo')}${pct}${f.pseudo ? '' : b('fc-deposito', 'dep', 'Deposito', 'Prepara il deposito e apri il programma per depositare')}</div>
+    <div class="tg-gr">${f.pseudo ? '' : b('fc-pec-nuova', 'pec', 'PEC', 'Scrivi una PEC per questo fascicolo')}${f.pseudo ? '' : b('fc-pagopa', 'paga', 'Pagamento', 'Pagamento pagoPA: contributo unificato e diritti')}</div>
+    <div class="tg-gr">${b('fc-compenso', 'comp', 'Compenso', 'Calcola il compenso con i parametri forensi')}${canWrite ? b('fc-proforma', 'pf', 'Pro-forma', 'Inserisci una pro-forma o una fattura', 'data-w') : ''}</div>
+  </nav>`;
+}
 function vFascicolo() {
   const f = fasc(st.fid);
   if (!f) return `<div class="empty"><p>Fascicolo non disponibile: potrebbe essere stato eliminato.</p><button class="btn" data-a="vai" data-v="fascicoli">Tutti i fascicoli</button></div>`;
@@ -2252,11 +2324,12 @@ function vFascicolo() {
   const ev = st.eventi.filter(e => e.fascicoloId === f.id).sort((a, b) => String(b.data).localeCompare(String(a.data)) || (b.creato || '').localeCompare(a.creato || ''));
   const DD = st.docs[f.id], nDoc = DD && DD.files ? `${DD.files.length} file` : '';
   const nAtti = (() => { const n = (st.atti || []).filter(x => x.fascicoloId === f.id).length; return n ? `${n} ${n === 1 ? 'atto' : 'atti'}` : 'nessuno'; })();
-  const nEco = (() => { try { const c = contiFascicolo(f.id); return `${euro(c.daIncassare || 0)} da incassare`; } catch (e) { return ''; } })();
+  const nEco = (() => { try { const c = contiFascicolo(f.id); return c.daIncassare > 0 ? `${euro(c.daIncassare)} da incassare` : ''; } catch (e) { return ''; } })();
   const nMed = (() => { const n = st.mediazioni.filter(m => m.fascicoloId === f.id).length; return n ? String(n) : 'nessuna'; })();
   return `<div class="stack">
     <div style="display:flex;gap:16px;flex-wrap:wrap">${st.origine && st.origine !== 'fascicoli' && st.origine !== 'fascicolo' ? '<button class="linkish" data-a="indietro-f">← Indietro</button>' : ''}<button class="linkish" data-a="vai" data-v="fascicoli">← Tutti i fascicoli</button></div>
-    <div class="head"><div><div class="eyebrow">${esc(f.rito || 'Fascicolo')}${f.stato === 'archiviato' ? ' · archiviato' : ''}${f.esempio ? ' · esempio' : ''}</div><h1>${esc(f.cliente || 'Cliente')} <span class="muted" style="font-weight:500">contro</span> ${esc(f.controparte || '—')}</h1></div>${canWrite ? `<div class="fz-az"><button class="btn primary" data-a="evento" data-id="${f.id}" data-w>+ Registra evento</button><button class="btn" data-a="adempimento" data-id="${f.id}" data-w>+ Adempimento</button>${f.pseudo ? '' : `<button class="btn" data-a="fc-pagopa" data-id="${f.id}" title="Predisponi il pagamento pagoPA (contributo unificato, diritti)">pagoPA</button><button class="btn" data-a="fc-deposito" data-id="${f.id}" title="Prepara il deposito telematico e apri il programma per depositare">Deposito</button>`}</div>` : ''}</div>
+    <div class="head"><div><div class="eyebrow">${esc(f.rito || 'Fascicolo')}${f.stato === 'archiviato' ? ' · archiviato' : ''}${f.esempio ? ' · esempio' : ''}</div><h1>${esc(f.cliente || 'Cliente')} <span class="muted" style="font-weight:500">contro</span> ${esc(f.controparte || '—')}</h1></div></div>
+    ${barraFascicolo(f)}
     ${bannerCoda(f.id)}
     ${f.daCompletare ? `<p class="notice" style="margin:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between"><span>Fascicolo creato automaticamente da una comunicazione${f.origineOggetto ? `: «${esc(f.origineOggetto)}»` : ''}. Controlla ufficio e RG e completa cliente, controparte e rito.</span><button class="btn sm" data-a="modifica" data-id="${f.id}" data-w>Completa</button></p>` : ''}
     ${!f.posizione && f.stato !== 'archiviato' && !f.esempio ? `<p class="notice" style="margin:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between"><span>Indica la <b>posizione del cliente</b> (attore, convenuto, terzo chiamato, intervenuto) e l'autorità: servono per calcolare solo gli adempimenti che spettano al cliente. Puoi anche farle leggere dagli atti.</span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-a="modifica" data-id="${f.id}" data-w>Indica</button><button class="btn sm ghost" data-a="f-atti" data-id="${f.id}" data-w>Leggi gli atti</button></span></p>` : ''}
@@ -2276,15 +2349,15 @@ function vFascicolo() {
       <div><dt>Avvocato responsabile</dt><dd>${esc(f.avvocato || '—')}</dd></div>
       <div><dt>Collaboratori</dt><dd>${collabDi(f).map(c => esc(nomeCollab(c))).join(', ') || '—'}</dd></div>
       <div><dt>Sospensione feriale</dt><dd>${f.esenteFeriale ? 'Non si applica (materia esente)' : 'Si applica'}</dd></div>
-      ${(f.parti || []).length ? `<div style="grid-column:1/-1"><dt>Parti</dt><dd>${f.parti.map(p => `<div><span class="muted">${esc((RUOLI_PARTE.find(r => r[0] === p.ruolo) || [, p.ruolo])[1])}:</span> <b>${esc(p.nome)}</b>${p.cf ? ` · <span class="mono">${esc(p.cf)}</span>` : ''}${p.indirizzo ? ` · ${esc(p.indirizzo)}` : ''}${p.pec ? ` · ${esc(p.pec)}` : ''}${p.difensore ? ` · difensore: ${esc(p.difensore)}` : ''}</div>`).join('')}</dd></div>` : ''}
+      ${(f.parti || []).length ? `<div style="grid-column:1/-1"><dt>Parti</dt><dd>${f.parti.map(p => `<div class="parte"><span class="muted">${esc((RUOLI_PARTE.find(r => r[0] === p.ruolo) || [, p.ruolo])[1])}:</span> <b>${esc(p.nome)}</b>${p.cf ? ` · <span class="mono">${esc(p.cf)}</span>` : ''}${p.indirizzo ? ` · ${esc(p.indirizzo)}` : ''}${p.pec ? ` · ${esc(p.pec)}` : ''}${p.difensore ? ` · difensore: ${esc(p.difensore)}` : ''}</div>`).join('')}</dd></div>` : ''}
       ${haNoteFasc(f) ? `<div style="grid-column:1/-1"><dt>Note</dt><dd>${noteFascicolo(f) ? esc(noteFascicolo(f)) + ' ' : ''}${noteDiFascicolo(f.id).length ? `<button class="linkish" data-a="vedi-note-f" data-id="${f.id}">📝 Note sulle udienze (${noteDiFascicolo(f.id).length})</button>` : ''}</dd></div>` : ''}
     </dl>
       <div class="fz-az">${canWrite ? `<button class="linkish" data-a="modifica" data-id="${f.id}">Modifica</button>` : ''}<button class="linkish" data-a="pdf-fascicolo" data-id="${f.id}">Scheda PDF</button><button class="linkish" data-a="share-fascicolo" data-id="${f.id}">Condividi</button>${collabDi(f).length ? `<button class="linkish" data-a="cl-manuale" data-id="${f.id}" data-w>Avvisa i collaboratori</button>` : ''}</div>
-    </div>`, f.ufficio)}
+    </div>`, '')}
     ${f.pseudo ? '' : fzDet('contatti', 'Contatti e comunicazioni', sezioneContatti(f), contattiDi(f).length ? String(contattiDi(f).length) : 'nessuno')}
     ${fzDet('doc', 'Documenti', sezioneDocumenti(f), nDoc)}
     ${fzDet('atti', 'Redazione atti', sezioneAtti(f), nAtti)}
-    ${fzDet('pct', 'Processo civile telematico', schedaPct(f), f.pctAgg ? 'storico importato' : 'storico non importato')}
+    ${fzDet('pct', 'Processo civile telematico', schedaPct(f), f.pctAgg ? 'storico importato' : 'da importare')}
     ${fzDet('eco', 'Compensi, spese e calcoli', sezioneCompensi(f) + sezioneSpese(f) + sezioneCalcoli(f), nEco)}
     ${fzDet('med', 'Mediazioni e negoziazioni', sezioneMediazioni(f), nMed)}
         <div class="fz-fine">${canWrite ? `<button class="linkish" data-a="${f.stato === 'archiviato' ? 'riattiva' : 'archivia'}" data-id="${f.id}">${f.stato === 'archiviato' ? 'Riattiva' : 'Archivia'}</button><button class="linkish danger" data-a="elimina-f" data-id="${f.id}">Elimina ${f.esempio ? 'esempio' : 'fascicolo'}</button>` : ''}</div>
@@ -2438,53 +2511,95 @@ function procCU(f) {
   return 'ordinario';
 }
 const gradoCU = f => /cassazione/i.test(f.ufficio || '') ? 'cassazione' : /appello/i.test(f.ufficio || '') ? 'appello' : 'primo';
-const TIPI_PAGOPA = [['cu', 'Contributo unificato', 'contributo unificato'], ['ant', 'Anticipazione forfettaria (art. 30 D.P.R. 115/2002)', 'diritti di notifica'], ['copie', 'Diritti di copia', 'diritti di copia'], ['unep', 'Diritti di notifica UNEP', 'diritti di notifica'], ['altro', 'Altro pagamento', 'altro']];
+const TIPI_PAGOPA = [['cu', 'Contributo unificato e/o diritti di cancelleria', 'contributo unificato'], ['copie', 'Diritti di copia', 'diritti di copia'], ['cert', 'Diritti di certificato', 'altro'], ['altro', 'Altro pagamento', 'altro']];
+const URL_CHECKOUT = 'https://checkout.pagopa.it/';
+/* distretto di corte d'appello per gli uffici più frequenti (il portale lo chiede prima dell'ufficio); negli altri casi si scrive a mano */
+const DISTRETTI = { salerno: ['salerno', 'nocera inferiore', 'vallo della lucania'], napoli: ['napoli', 'napoli nord', 'avellino', 'benevento', 'nola', 'torre annunziata', 'santa maria capua vetere', 'ischia'], milano: ['milano', 'monza', 'lecco', 'como', 'varese', 'busto arsizio', 'pavia', 'lodi', 'sondrio'], brescia: ['brescia', 'bergamo', 'cremona', 'mantova'], roma: ['roma', 'latina', 'frosinone', 'cassino', 'civitavecchia', 'rieti', 'tivoli', 'velletri', 'viterbo'], potenza: ['potenza', 'lagonegro', 'matera'] };
+function distrettoDi(uff) {
+  const u = nz(uff || '').replace(/^(tribunale( ordinario)?|giudice di pace|corte d'?\s?appello)( di)?\s*/, '').trim();
+  if (!u) return '';
+  for (const [d, l] of Object.entries(DISTRETTI)) if (l.some(c => u === c || u.startsWith(c + ' ') || u.endsWith(' ' + c))) return d.charAt(0).toUpperCase() + d.slice(1);
+  return '';
+}
+/* causale nel formato chiesto dal portale: attore - convenuto - testo aggiuntivo, senza caratteri speciali */
+const pulisciCausale = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 .,\/-]/g, ' ').replace(/\s+/g, ' ').trim();
 function formPagoPA(f) {
   const ass = (f.parti || []).find(p => p.ruolo === 'assistito') || {};
-  const s = { tipo: 'cu', proc: procCU(f), grado: gradoCU(f), valore: f.valore ? String(f.valore).replace('.', ',') : '', importo: '' };
+  const attoreCli = !f.posizione || f.posizione === 'attore';
+  const att = attoreCli ? (ass.nome || f.cliente || '') : (f.controparte || ''), conv = attoreCli ? (f.controparte || '') : (ass.nome || f.cliente || '');
+  const intro = !f.rg;
   const campo = (id, label, v, extra = '') => `<label class="f pp-c"><span>${label}</span><span class="pp-r"><input type="text" id="pp-${id}" value="${esc(v)}" ${extra}><button type="button" class="btn sm" data-cp="${id}" title="Copia">Copia</button></span></label>`;
-  modal(`<form id="fpp" class="stack">
-    <div><div class="eyebrow">${esc(oggettoFasc(f))}</div><h2>Predisponi il pagamento pagoPA</h2></div>
-    <div class="grid2"><label class="f"><span>Pagamento</span><select id="pp-tipo">${TIPI_PAGOPA.map(t => `<option value="${t[0]}">${t[1]}</option>`).join('')}</select></label>
-      <label class="f" id="pp-gr-w"><span>Grado</span><select id="pp-grado"><option value="primo">Primo grado</option><option value="appello">Appello</option><option value="cassazione">Cassazione</option></select></label></div>
-    <div id="pp-cu-w" class="grid2"><label class="f"><span>Procedimento</span><select id="pp-proc">${CU_CIVILE.map(p => `<option value="${p.id}" ${p.id === s.proc ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></label>
-      <label class="f"><span>Valore della causa (€) <span class="muted">vuoto = indeterminabile</span></span><input type="text" inputmode="decimal" id="pp-val" class="mono" value="${esc(s.valore)}"></label></div>
-    <p class="muted" id="pp-passi" style="margin:0;font-size:13px"></p>
-    ${campo('imp', 'Importo (€)', '', 'inputmode="decimal" class="mono"')}
-    ${campo('uff', 'Ufficio giudiziario', f.ufficio || '')}
-    ${campo('cau', 'Causale', '')}
-    <div class="grid2">${campo('deb', 'Soggetto versante', ass.nome || f.cliente || '')}${campo('cf', 'Codice fiscale del versante', ass.cf || '', 'class="mono"')}</div>
-    <label class="chk" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pp-ant" checked> Registra nel fascicolo come anticipazione da rimborsare</label>
-    <p class="muted" style="margin:0;font-size:13px">Sul portale scegli l'ufficio e il tipo di pagamento e incolla importo, causale e codice fiscale. Il pagamento lo fai tu sul portale: LexAgenda non paga nulla.</p>
-    <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap"><button type="button" class="btn" id="pp-tutto">Copia tutti i dati</button><span style="display:flex;gap:8px"><button type="button" class="btn ghost" data-a="chiudi">Chiudi</button><button class="btn primary" type="submit">Apri il portale pagoPA ↗</button></span></div>
+  modal(`<form id="fpp" class="stack pp">
+    <div><div class="eyebrow">${esc(oggettoFasc(f))}</div><h2>Pagamento pagoPA</h2></div>
+    <ol class="pp-passi"><li class="on">Dati</li><li>Avviso sul portale</li><li>Paga e registra</li></ol>
+    <section class="pp-s"><div class="pp-h">1 · Dati del pagamento</div>
+      <div class="grid2"><label class="f"><span>Tipologia</span><select id="pp-tipo">${TIPI_PAGOPA.map(t => `<option value="${t[0]}">${t[1]}</option>`).join('')}</select></label>
+        <label class="f" id="pp-gr-w"><span>Grado</span><select id="pp-grado"><option value="primo">Primo grado</option><option value="appello">Appello</option><option value="cassazione">Cassazione</option></select></label></div>
+      <div id="pp-cu-w" class="stack" style="gap:10px"><div class="grid2"><label class="f"><span>Procedimento</span><select id="pp-proc">${CU_CIVILE.map(p => `<option value="${p.id}" ${p.id === procCU(f) ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></label>
+        <label class="f"><span>Valore della causa (€) <span class="muted">vuoto = indeterminabile</span></span><input type="text" inputmode="decimal" id="pp-val" class="mono" value="${esc(f.valore ? String(f.valore).replace('.', ',') : '')}"></label></div>
+        <div class="grid2"><label class="f"><span>Contributo unificato (€)</span><input type="text" inputmode="decimal" id="pp-cu" class="mono"></label>
+        <label class="f"><span>Diritti di cancelleria (€) <span class="muted">anticipazione forfettaria</span></span><input type="text" inputmode="decimal" id="pp-dc" class="mono" value="${intro ? '27,00' : ''}"></label></div>
+        <p class="muted" id="pp-passi" style="margin:0;font-size:13px"></p></div>
+      <div class="grid2">${campo('dis', 'Distretto', distrettoDi(f.ufficio))}${campo('uff', 'Ufficio giudiziario', f.ufficio || '')}</div>
+      ${campo('imp', 'Importo totale (€)', '', 'inputmode="decimal" class="mono"')}
+      ${campo('cau', 'Causale (attore - convenuto - testo aggiuntivo)', pulisciCausale([att, conv, f.rg ? 'RG ' + f.rg : 'iscrizione a ruolo'].filter(Boolean).join(' - ')), 'maxlength="140"')}
+      <div class="grid2">${campo('deb', 'Soggetto versante', ass.nome || f.cliente || '')}${campo('cf', 'Codice fiscale del versante', ass.cf || '', 'class="mono"')}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="pp-tutto">Copia tutti i dati</button><button type="button" class="btn" id="pp-pdf">Scarica il prospetto (PDF)</button></div>
+    </section>
+    <section class="pp-s"><div class="pp-h">2 · Genera l'avviso sul portale del Ministero</div>
+      <p style="margin:0">L'avviso pagoPA, con il suo numero, lo crea solo il portale dei pagamenti del Ministero: nella pagina che si apre scegli <b>Pagamenti pagoPA – utenti non registrati</b>, incolla i dati, scrivi il codice di sicurezza e premi <b>Genera avviso</b> per scaricare il PDF, oppure <b>Paga subito</b>.</p>
+      <div><button type="button" class="btn primary" id="pp-portale">Copia i dati e apri il portale ↗</button></div>
+    </section>
+    <section class="pp-s"><div class="pp-h">3 · Paga e registra nel fascicolo</div>
+      <div class="grid2"><label class="f"><span>Numero dell'avviso (codice avviso)</span><input type="text" id="pp-av" class="mono" inputmode="numeric" maxlength="22" placeholder="18 cifre, dal PDF dell'avviso"></label>
+        <label class="f"><span>Stato</span><select id="pp-st"><option value="da pagare">Avviso da pagare</option><option value="pagato">Già pagato</option></select></label></div>
+      <p class="notice" id="pp-err" style="margin:0;background:var(--accent-soft)" hidden></p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between"><button type="button" class="btn" id="pp-paga">Paga l'avviso con pagoPA ↗</button><span style="display:flex;gap:8px"><button type="button" class="btn ghost" data-a="chiudi">Chiudi</button><button class="btn primary" type="submit">Registra nel fascicolo</button></span></div>
+    </section>
   </form>`);
-  $('#pp-grado').value = s.grado;
-  const causale = () => { const t = $('#pp-tipo').value, nome = (TIPI_PAGOPA.find(x => x[0] === t) || [])[1] || ''; return [t === 'ant' ? 'Anticipazione forfettaria art. 30' : nome, f.rg ? 'R.G. ' + f.rg : (t === 'cu' || t === 'ant' ? 'iscrizione a ruolo' : ''), `${f.cliente || ''}${f.controparte ? ' c. ' + f.controparte : ''}`].filter(Boolean).join(' - ').slice(0, 140); };
-  let impToccato = false;
+  $('#pp-grado').value = gradoCU(f);
+  const euroIt = n => (Math.round(n * 100) / 100).toFixed(2).replace('.', ',');
+  let cuToccato = false, impToccato = false;
   const ricalcola = () => {
     const t = $('#pp-tipo').value; $('#pp-cu-w').hidden = t !== 'cu'; $('#pp-gr-w').hidden = t !== 'cu';
-    $('#pp-cau').value = causale(); let passi = '';
-    if (!impToccato) {
-      if (t === 'cu') { const v = numIt($('#pp-val').value), r = calcolaCU({ processo: 'civile', proc: $('#pp-proc').value, grado: $('#pp-grado').value, valoreTipo: v > 0 ? 'det' : 'indet', valore: v, gdp: /pace/i.test(f.ufficio || '') }); $('#pp-imp').value = r.errore ? '' : r.cu.toFixed(2).replace('.', ','); passi = r.errore || (r.passi || []).join(' · '); }
-      else if (t === 'ant') { $('#pp-imp').value = '27,00'; passi = 'Importo fisso, dovuto da chi si costituisce per primo.'; }
-      else $('#pp-imp').value = '';
-    }
-    $('#pp-passi').textContent = passi;
+    let passi = '';
+    if (t === 'cu' && !cuToccato) { const v = numIt($('#pp-val').value), r = calcolaCU({ processo: 'civile', proc: $('#pp-proc').value, grado: $('#pp-grado').value, valoreTipo: v > 0 ? 'det' : 'indet', valore: v, gdp: /pace/i.test(f.ufficio || '') }); $('#pp-cu').value = r.errore ? '' : euroIt(r.cu); passi = r.errore || (r.passi || []).join(' · '); }
+    if (!impToccato) $('#pp-imp').value = t === 'cu' ? euroIt((numIt($('#pp-cu').value) || 0) + (numIt($('#pp-dc').value) || 0)) : '';
+    if (passi) $('#pp-passi').textContent = passi;
   };
-  ['pp-tipo', 'pp-proc', 'pp-grado'].forEach(id => $('#' + id).addEventListener('change', () => { impToccato = false; ricalcola(); }));
-  $('#pp-val').addEventListener('input', () => { impToccato = false; ricalcola(); });
+  ['pp-tipo', 'pp-proc', 'pp-grado'].forEach(id => $('#' + id).addEventListener('change', () => { cuToccato = false; impToccato = false; ricalcola(); }));
+  $('#pp-val').addEventListener('input', () => { cuToccato = false; impToccato = false; ricalcola(); });
+  $('#pp-cu').addEventListener('input', () => { cuToccato = true; impToccato = false; ricalcola(); });
+  $('#pp-dc').addEventListener('input', () => { impToccato = false; ricalcola(); });
   $('#pp-imp').addEventListener('input', () => { impToccato = true; });
   ricalcola();
+  const dati = () => [['Distretto', 'dis'], ['Ufficio', 'uff'], ['Importo', 'imp'], ['Causale', 'cau'], ['Versante', 'deb'], ['Codice fiscale', 'cf']].map(([l, k]) => [l, $('#pp-' + k).value.trim()]);
+  const passo = n => $('#fpp').querySelectorAll('.pp-passi li').forEach((x, i) => x.classList.toggle('on', i <= n));
   $('#fpp').querySelectorAll('[data-cp]').forEach(b => b.addEventListener('click', async () => { const v = $('#pp-' + b.dataset.cp).value; if (await copia(v)) toast('Copiato: ' + v.slice(0, 60)); }));
-  $('#pp-tutto').addEventListener('click', async () => { const L = [['Ufficio', 'uff'], ['Importo', 'imp'], ['Causale', 'cau'], ['Versante', 'deb'], ['Codice fiscale', 'cf']].map(([l, k]) => `${l}: ${$('#pp-' + k).value}`).join('\n'); if (await copia(L)) toast('Dati del pagamento copiati'); });
+  $('#pp-tutto').addEventListener('click', async () => { if (await copia(dati().map(([l, v]) => `${l}: ${v}`).join('\n'))) toast('Dati del pagamento copiati'); });
+  $('#pp-cau').addEventListener('change', () => { $('#pp-cau').value = pulisciCausale($('#pp-cau').value); });
+  $('#pp-pdf').addEventListener('click', () => {
+    const t = TIPI_PAGOPA.find(x => x[0] === $('#pp-tipo').value);
+    const bl = [{ t: 'intestazione', text: st.studio.intestazione }, { t: 'titolo', text: 'Prospetto per il pagamento pagoPA' }, { t: 'sotto', text: `${oggettoFasc(f)} · ${fmtG(oggi())}` }, { t: 'sp', h: 2 },
+      { t: 'riga', l: 'Tipologia', v: t[1] }, ...($('#pp-tipo').value === 'cu' ? [{ t: 'riga', l: 'Contributo unificato', v: '€ ' + ($('#pp-cu').value || '0,00') }, { t: 'riga', l: 'Diritti di cancelleria', v: '€ ' + ($('#pp-dc').value || '0,00') }] : []),
+      ...dati().map(([l, v]) => ({ t: 'riga', l, v: l === 'Importo' ? '€ ' + v : (v || '—') })),
+      { t: 'p', text: 'Prospetto interno dello studio con i dati da inserire sul portale dei pagamenti del Ministero della Giustizia. Non è un avviso pagoPA: l\'avviso con il codice per pagare si genera sul portale.' }];
+    esportaPdf(`pagoPA ${f.cliente || ''} ${(f.rg || '').replace('/', '-')}`.trim(), bl, { titolo: 'Prospetto pagoPA' });
+  });
+  $('#pp-portale').addEventListener('click', async () => { await copia(dati().map(([l, v]) => `${l}: ${v}`).join('\n')); passo(1); toast('Dati copiati: incollali nel portale'); await apriEsterno(URL_PAGOPA); });
+  const avviso = () => $('#pp-av').value.replace(/\D/g, '');
+  $('#pp-paga').addEventListener('click', async () => { const n = avviso(); if (n) await copia(n); passo(2); if (n) toast('Numero dell\'avviso copiato: incollalo nella pagina di pagamento'); await apriEsterno(URL_CHECKOUT); });
   $('#fpp').addEventListener('submit', async e => {
     e.preventDefault();
-    const imp = numIt($('#pp-imp').value), t = TIPI_PAGOPA.find(x => x[0] === $('#pp-tipo').value);
-    if ($('#pp-ant').checked && imp > 0 && canWrite) {
-      try { await db.collection('anticipazioni').add({ fascicoloId: f.id, data: oggi(), categoria: t[2], descrizione: `${t[1]} (pagoPA)${f.rg ? ' – R.G. ' + f.rg : ''}`, importo: imp, stato: 'da rimborsare', creato: new Date().toISOString() }); toast('Anticipazione registrata nel fascicolo'); } catch (err) { toast(failMsg(err)); }
-    }
-    await copia($('#pp-imp').value);
-    await apriEsterno(URL_PAGOPA);
+    const err = m => { const p = $('#pp-err'); p.textContent = m; p.hidden = false; };
+    const imp = numIt($('#pp-imp').value), n = avviso(), t = TIPI_PAGOPA.find(x => x[0] === $('#pp-tipo').value), pagato = $('#pp-st').value === 'pagato';
+    if (!(imp > 0)) return err('Indica l\'importo.');
+    if (n && n.length !== 18) return err('Il numero dell\'avviso pagoPA ha 18 cifre.');
+    if (!canWrite) return err('Non hai i permessi per modificare questo fascicolo.');
+    try {
+      await db.collection('anticipazioni').add({ fascicoloId: f.id, data: oggi(), categoria: t[2], descrizione: `${t[1]} (pagoPA${n ? ', avviso ' + n : ''})${f.rg ? ' – R.G. ' + f.rg : ''}`, importo: imp, stato: 'da rimborsare', pagoPA: { avviso: n, pagato, causale: $('#pp-cau').value.trim() }, creato: new Date().toISOString() });
+      chiudi(); toast(pagato ? 'Pagamento registrato tra le spese del fascicolo' : 'Avviso registrato tra le spese del fascicolo');
+    } catch (er) { err(failMsg(er)); }
   });
 }
 
@@ -2555,11 +2670,15 @@ async function azioneComunica(a, el) {
   const f = fasc(el.dataset.id); if (!f) return;
   if (a === 'fc-add') return formContatto(f, -1);
   if (a === 'fc-mod') return formContatto(f, Number(el.dataset.i));
-  if (a === 'fc-pec') return scriviDalFascicolo(f, el.dataset.k, 'pec');
+  if (a === 'fc-pec') { chiudi(); return scriviDalFascicolo(f, el.dataset.k, 'pec'); }
   if (a === 'fc-mail') return scriviDalFascicolo(f, el.dataset.k, 'mail');
   if (a === 'fc-wa') return formWhatsapp(f, el.dataset.k, el.dataset.n);
   if (a === 'fc-pagopa') return formPagoPA(f);
   if (a === 'fc-deposito') return formDeposito(f);
+  if (a === 'fc-proforma') return formFatturaEmessa(f.id, { tipo: 'proforma', numero: '', data: oggi(), imponibile: '', totale: '', stato: 'da incassare', note: '' });
+  if (a === 'fc-compenso') { st.ritorno = { fid: f.id }; scegliFascicoloCalc(f.id); st.calc.sezione = 'parcella'; st.view = 'strumenti'; window.scrollTo(0, 0); return render(); }
+  if (a === 'fc-pec-nuova') { const l = contattiDi(f).filter(c => c.pec); if (!l.length) return scriviDalFascicolo(f, '', 'pec');
+    return modal(`<div class="stack"><div><div class="eyebrow">${esc(oggettoFasc(f))}</div><h2>Scrivi una PEC</h2></div><div class="stack" style="gap:6px">${l.map(c => `<button type="button" class="btn" style="justify-content:space-between" data-a="fc-pec" data-id="${f.id}" data-k="${esc(c.pec)}"><span><span class="muted">${esc(ruoloContatto(c.ruolo))}</span> <b>${esc(c.nome || '')}</b></span><span class="mono" style="font-size:12px">${esc(c.pec)}</span></button>`).join('')}<button type="button" class="btn ghost" data-a="fc-pec" data-id="${f.id}" data-k="">Altro destinatario…</button></div><div style="display:flex;justify-content:flex-end"><button class="btn ghost" data-a="chiudi">Annulla</button></div></div>`); }
 }
 
 /* ---------- condividi un singolo evento (udienza, termine, adempimento) ---------- */
@@ -2617,6 +2736,8 @@ async function whatsappLibero(testo) {
   const url = !desk ? universale : waModo() === 'app' ? `whatsapp://send?text=${msg}` : `https://web.whatsapp.com/send?text=${msg}`;
   chiudi(); await apriEsterno(url, universale);
 }
+document.addEventListener('toggle', e => { const d = e.target; if (d.classList && d.classList.contains('mn') && d.open) document.querySelectorAll('details.mn[open]').forEach(x => { if (x !== d) x.open = false; }); }, true);
+document.addEventListener('click', e => { const dentro = e.target.closest('details.mn'); document.querySelectorAll('details.mn[open]').forEach(x => { if (x !== dentro || e.target.closest('.mn-l button')) x.open = false; }); });
 function calendarioMese(opz = {}) {
   const [y, m] = st.mese.split('-').map(Number);
   const first = new Date(Date.UTC(y, m - 1, 1)), off = (first.getUTCDay() + 6) % 7;
@@ -3009,6 +3130,7 @@ function rigaMsg(x) {
         ${f ? `<a class="linkish" data-a="apri" data-id="${f.id}" href="#">→ ${esc(f.cliente || '')} c. ${esc(f.controparte || '—')}</a><span class="muted">${x.manuale ? 'agganciata a mano' : 'trovato dal ' + esc(a.comeTrovato)}</span>`
           : (a.categoria !== 'ricevuta' && canWrite && opzioni ? `<span class="assign"><select id="sel-${id}" aria-label="Fascicolo da agganciare"><option value="">Aggancia a un fascicolo…</option>${opzioni}</select><button class="btn sm" data-a="posta-aggancia" data-id="${id}">Aggancia</button></span>` : '')}
         ${!f && a.categoria !== 'ricevuta' && canWrite && !(t && t.stato === 'archiviata') ? `<button class="btn sm primary" data-a="posta-crea" data-id="${id}" title="Apre la scheda del nuovo fascicolo già compilata con i dati del messaggio">+ Crea fascicolo</button>` : ''}
+        ${a.categoria !== 'ricevuta' && canWrite ? `<button class="btn sm" data-a="posta-adempimento" data-id="${id}" title="Crea un adempimento da fare, con il tipo, a partire da questo messaggio">+ Crea adempimento</button>` : ''}
         ${a.categoria !== 'ricevuta' && canWrite ? `<button class="btn sm" data-a="posta-mediazione" data-id="${id}" title="Apre la scheda di una nuova mediazione o negoziazione assistita compilata con i dati del messaggio">+ Crea mediazione / negoziazione</button>` : ''}
         ${m.allegati && m.allegati.length ? `<span class="muted">${m.allegati.length} allegat${m.allegati.length === 1 ? 'o' : 'i'}</span>` : ''}
       </span>
@@ -3031,7 +3153,7 @@ function corrispondeCerca(x, q) {
 }
 function vPosta() {
   const P = st.posta;
-  const head = `<div class="head"><div><div class="eyebrow">Email e PEC dello studio</div><h1>Posta</h1><p class="muted" style="margin:4px 0 0;font-size:13px">Collegamento diretto alle caselle: riconosce le comunicazioni legali e aggiorna i fascicoli. Per leggere, rispondere e inviare PEC come nella webmail usa <button class="linkish" data-a="vai" data-v="pec">LexPosta</button>.</p></div>`;
+  const head = `<div class="head"><div><div class="eyebrow">PEC ed email dello studio</div><h1>Smistamento</h1><p class="muted" style="margin:4px 0 0;font-size:13px">Collegamento diretto alle caselle: riconosce le comunicazioni legali e aggiorna i fascicoli. Per leggere, rispondere e inviare PEC come nella webmail usa <button class="linkish" data-a="vai" data-v="pec">LexPosta</button>.</p></div>`;
   if (P.stato === 'no-mcp' && window.claude && window.claude.locale) return `<div class="stack">${head}</div><div class="empty"><span class="eyebrow">Versione file</span><h2>La posta qui non è disponibile</h2><p>Aperta come file nel browser, LexAgenda salva fascicoli e scadenze sul tuo computer ma non può leggere email e PEC. Per la posta apri LexAgenda nell'app desktop di Claude.</p></div></div>`;
   if (P.stato === 'no-mcp') return `<div class="stack">${head}</div>${istruzioniConnettore('Apri LexAgenda nell\'app desktop di Claude', 'La lettura di email e PEC passa da un\'estensione installata sul tuo computer, raggiungibile solo quando LexAgenda è aperta nell\'app desktop di Claude.')}</div>`;
   if (P.stato === 'no-host' && window.claude && window.claude.locale) return `<div class="stack">${head}</div>${istruzioniWindows()}</div>`;
@@ -3617,7 +3739,7 @@ function medRiga(m, conFasc = true) {
 }
 const medOrdina = l => l.slice().sort((a, b) => (a.data || '9999').localeCompare(b.data || '9999'));
 /* ---------- Adempimenti: attività che non appartengono a un fascicolo (notifiche, depositi, comunicazioni…), in calendario ---------- */
-const AD_CAT = [['notifica', 'Notifica'], ['deposito', 'Deposito'], ['comunicazione', 'Comunicazione'], ['pagamento', 'Pagamento o scadenza amministrativa'], ['altro', 'Altro']];
+const AD_CAT = [['notifica', 'Notifica'], ['deposito', 'Deposito'], ['iscrizione', 'Iscrizione a ruolo'], ['termine', 'Termine processuale'], ['comunicazione', 'Comunicazione'], ['copie', 'Copie e certificati'], ['pagamento', 'Pagamento o scadenza amministrativa'], ['cliente', 'Incontro o chiamata col cliente'], ['altro', 'Altro']];
 const eAd = s => !!(s && (s.libero || s.daAdempimenti));   /* adempimento: libero o abbinato a un fascicolo dalla scheda Adempimenti */
 const AD_PRI = [['urgente', 'Urgente'], ['importante', 'Importante'], ['ordinaria', 'Ordinaria']];
 function vAdempimenti() {
@@ -3670,7 +3792,7 @@ function vMediazioni() {
   const ap = medOrdina(st.mediazioni.filter(medAperta)), ch = medOrdina(st.mediazioni.filter(m => !medAperta(m))).reverse();
   return `<div class="stack"><div class="head"><div><div class="eyebrow">Procedure stragiudiziali</div><h1>Mediazioni e negoziazioni</h1></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-a="med-nuova" data-w>+ Nuova</button>${menuImporta(true)}</div></div>
-    <p class="muted" style="margin:0">Puoi aggiungere una procedura a mano, caricando un documento (domanda di mediazione, adesione, invito) oppure dalla scheda <b>Posta</b> su una PEC o una email.</p>
+    <p class="muted" style="margin:0">Puoi aggiungere una procedura a mano, caricando un documento (domanda di mediazione, adesione, invito) oppure dalla scheda <b>Smistamento</b> su una PEC o una email.</p>
     ${ap.length ? `<div class="roll">${ap.map(m => medRiga(m)).join('')}</div>` : '<div class="empty"><p>Nessuna procedura in corso.</p></div>'}
     ${ch.length ? `<div><button class="linkish" data-a="med-chiuse">${st.medTutte ? 'Nascondi' : 'Mostra'} ${ch.length} procedure concluse</button></div>${st.medTutte ? `<div class="roll">${ch.map(m => medRiga(m)).join('')}</div>` : ''}` : ''}</div>`;
 }
@@ -4277,6 +4399,9 @@ const TERMINI_PRESET = [
   { id: 'ev:citazione', gruppo: G_EV, nome: 'Da citazione: costituzione, verifiche 171-bis e memorie', art: 'artt. 166, 171-bis e 171-ter c.p.c.', evento: 'citazione', base: 'data dell\'udienza indicata in citazione', usaUdienza: true, comp: ['T'] },
   { id: 'ev:semplificato', gruppo: G_EV, nome: 'Rito semplificato: notifica del ricorso e costituzione', art: 'art. 281-undecies c.p.c.', evento: 'semplificato', base: 'data dell\'udienza fissata con il decreto', usaUdienza: true, comp: ['G', 'T'] },
   { id: 'ev:decisione', gruppo: G_EV, nome: 'Fase decisoria: conclusioni, conclusionali e repliche', art: 'art. 189 c.p.c.', evento: 'decisione', base: 'data dell\'udienza di rimessione in decisione', usaUdienza: true, comp: ['T'] },
+  { id: 'ev:semplificatoTermini', gruppo: G_EV, nome: 'Rito semplificato: memorie dopo la prima udienza (due termini)', art: 'art. 281-duodecies, c. 4, c.p.c.', evento: 'semplificatoTermini', base: 'data della prima udienza in cui il giudice concede i termini', comp: ['T', 'G'] },
+  { id: 'ev:discussione275bis', gruppo: G_EV, nome: 'Discussione orale davanti al collegio: note e comparse', art: 'art. 275-bis c.p.c.', evento: 'discussione275bis', base: 'data dell\'udienza di discussione', usaUdienza: true, comp: ['T'] },
+  { id: 'ev:appello352', gruppo: G_EV, nome: 'Appello, fase decisoria: note, conclusionali e repliche', art: 'art. 352 c.p.c.', evento: 'appello352', base: 'data dell\'udienza di rimessione in decisione', usaUdienza: true, comp: ['A'] },
   { id: 'ev:notificaSentenza', gruppo: G_EV, nome: 'Appello, termine breve dalla notifica della sentenza', art: 'art. 325 c.p.c.', evento: 'notificaSentenza', base: 'data della notifica della sentenza', comp: ['G', 'T'] },
   { id: 'ev:pubblicazioneSentenza', gruppo: G_EV, nome: 'Impugnazione, termine lungo dalla pubblicazione', art: 'art. 327 c.p.c.', evento: 'pubblicazioneSentenza', base: 'data di pubblicazione della sentenza', comp: CIV },
   { id: 'ev:notificaDI', gruppo: G_EV, nome: 'Opposizione a decreto ingiuntivo', art: 'art. 641 c.p.c.', evento: 'notificaDI', base: 'data della notifica del decreto', comp: ['G', 'T'] },
@@ -4305,6 +4430,9 @@ const TERMINI_PRESET = [
   { id: 'vr183', gruppo: 'Vecchio rito (cause iniziate entro il 28 febbraio 2023)', nome: 'Memorie dell\'art. 183, c. 6 (tre memorie in sequenza)', art: 'art. 183, c. 6, c.p.c. (testo previgente)', catena: [{ titolo: 'Prima memoria: precisazione e modificazione delle domande', n: 30 }, { titolo: 'Seconda memoria: repliche e indicazione dei mezzi di prova', n: 30, base: 'prev' }, { titolo: 'Terza memoria: prova contraria', n: 20, base: 'prev' }], base: 'data dell\'udienza o della comunicazione dell\'ordinanza che concede i termini', comp: ['T', 'G'] },
   { id: 'vr190', gruppo: 'Vecchio rito (cause iniziate entro il 28 febbraio 2023)', nome: 'Comparse conclusionali e memorie di replica', art: 'art. 190 c.p.c. (testo previgente)', catena: [{ titolo: 'Comparsa conclusionale', n: 60 }, { titolo: 'Memoria di replica', n: 20, base: 'prev' }], base: 'data dell\'udienza di precisazione delle conclusioni', comp: ['T', 'A'] },
   { id: 'fam473', gruppo: G_FAM, nome: 'Separazione, divorzio e famiglia: termini prima della prima udienza', art: 'artt. 473-bis.14, 473-bis.16 e 473-bis.17 c.p.c.', catena: [{ titolo: 'Notifica di ricorso e decreto al convenuto (termini liberi)', n: 60, liberi: true, dir: 'indietro' }, { titolo: 'Costituzione del convenuto', n: 30, dir: 'indietro' }, { titolo: 'Memoria integrativa del ricorrente', n: 20, dir: 'indietro' }, { titolo: 'Memoria integrativa del convenuto', n: 10, dir: 'indietro' }, { titolo: 'Ultima memoria del ricorrente', n: 5, dir: 'indietro' }], base: 'data dell\'udienza di comparizione', usaUdienza: true, comp: ['T'] },
+  { id: 'sempl281duod', gruppo: G_ISTR, nome: 'Rito semplificato: memorie concesse alla prima udienza', art: 'art. 281-duodecies, c. 4, c.p.c.', catena: [{ titolo: 'Memoria: precisazione e modifica di domande, eccezioni e conclusioni, prove e documenti', n: 20 }, { titolo: 'Memoria di replica e prova contraria', n: 10, base: 'prev' }], base: 'data della prima udienza in cui il giudice concede i termini', comp: ['T', 'G'] },
+  { id: 'dec189', gruppo: G_ISTR, nome: 'Fase decisoria: note, conclusionali e repliche (monocratico)', art: 'art. 189 c.p.c.', catena: [{ titolo: 'Note di precisazione delle conclusioni', n: 60, dir: 'indietro' }, { titolo: 'Comparse conclusionali', n: 30, dir: 'indietro' }, { titolo: 'Note di replica', n: 15, dir: 'indietro' }], base: 'data dell\'udienza di rimessione in decisione', usaUdienza: true, comp: ['T'] },
+  { id: 'dec275bis', gruppo: G_ISTR, nome: 'Discussione orale davanti al collegio: note e comparse', art: 'art. 275-bis c.p.c.', catena: [{ titolo: 'Note di precisazione delle conclusioni', n: 30, dir: 'indietro' }, { titolo: 'Comparse conclusionali', n: 15, dir: 'indietro' }], base: 'data dell\'udienza di discussione davanti al collegio', usaUdienza: true, comp: ['T'] },
   { id: 'testimone', gruppo: G_ISTR, nome: 'Intimazione al testimone', art: 'art. 103 disp. att. c.p.c.', n: 7, unita: 'giorni', dir: 'indietro', base: 'data dell\'udienza', usaUdienza: true, comp: CIV },
   { id: 'udPresenza', gruppo: G_ISTR, nome: 'Richiesta di udienza in presenza (udienza da remoto)', art: 'art. 127-bis c.p.c.', n: 5, unita: 'giorni', dir: 'avanti', base: 'data della comunicazione del provvedimento', comp: CIV },
   { id: 'noteScritte', gruppo: G_ISTR, nome: 'Opposizione alla sostituzione dell\'udienza con note scritte', art: 'art. 127-ter c.p.c.', n: 5, unita: 'giorni', dir: 'avanti', base: 'data della comunicazione del provvedimento', comp: CIV },
@@ -4333,6 +4461,7 @@ const TERMINI_PRESET = [
   { id: 'appComIt', gruppo: G_APP, nome: 'Termine a comparire nell\'atto di appello, appellato in Italia', art: 'artt. 342 e 163-bis c.p.c.', n: 90, unita: 'giorni', dir: 'avanti', liberi: true, base: 'data dell\'ultima notifica dell\'appello', risultato: 'prima udienza utile', comp: ['T', 'A'] },
   { id: 'appComEst', gruppo: G_APP, nome: 'Termine a comparire nell\'atto di appello, appellato all\'estero', art: 'artt. 342 e 163-bis c.p.c.', n: 150, unita: 'giorni', dir: 'avanti', liberi: true, base: 'data dell\'ultima notifica dell\'appello', risultato: 'prima udienza utile', comp: ['T', 'A'] },
   { id: 'appInc343', gruppo: G_APP, nome: 'Costituzione dell\'appellato con appello incidentale', art: 'art. 343 c.p.c.', n: 20, unita: 'giorni', dir: 'indietro', base: 'data dell\'udienza', usaUdienza: true, comp: ['T', 'A'] },
+  { id: 'app352', gruppo: G_APP, nome: 'Fase decisoria in appello: note, conclusionali e repliche', art: 'art. 352 c.p.c.', catena: [{ titolo: 'Note di precisazione delle conclusioni', n: 60, dir: 'indietro' }, { titolo: 'Comparse conclusionali', n: 30, dir: 'indietro' }, { titolo: 'Note di replica', n: 15, dir: 'indietro' }], base: 'data dell\'udienza di rimessione in decisione', usaUdienza: true, comp: ['A'] },
   { id: 'rimess354', gruppo: G_APP, nome: 'Riassunzione dopo la rimessione al primo giudice', art: 'art. 354 c.p.c.', n: 3, unita: 'mesi', dir: 'avanti', base: 'data della notifica della sentenza', comp: ['T', 'A'] },
 
   { id: 'cass369', gruppo: G_CASS, nome: 'Deposito del ricorso', art: 'art. 369 c.p.c.', n: 20, unita: 'giorni', dir: 'avanti', base: 'data dell\'ultima notifica del ricorso', comp: ['C'] },
@@ -12608,6 +12737,8 @@ async function azionePosta(a, el) {
       await salvaTriage(id, x, { fascicoloId: fid, stato: 'agganciata' }); toast('Messaggio agganciato al fascicolo');
     }
     if (a === 'posta-mediazione') return formMediazione(null, preMediazionePosta(x));
+    if (a === 'posta-adempimento') { const ogg = String(x.m.oggetto || '').trim(), t = nz(ogg), cat = /notific/.test(t) ? 'notifica' : /deposit|memoria|comparsa/.test(t) ? 'deposito' : /iscrizion/.test(t) ? 'iscrizione' : /copi|certificat/.test(t) ? 'copie' : /pagament|contributo|fattur|pagopa/.test(t) ? 'pagamento' : /termin|scadenz/.test(t) ? 'termine' : 'comunicazione';
+      return formAdempimentoLibero({ titolo: ogg.slice(0, 200), data: oggi(), categoria: cat, fascicoloId: x.fid || '', nota: `Da ${x.m.casella === 'pec' ? 'PEC' : 'email'} del ${fmt(isoLocale(new Date(x.m.data)))} di ${x.m.mittente || ''}: «${ogg.slice(0, 120)}»` }); }
     if (a === 'posta-crea') {
       const [cliente, controparte] = x.a.parti || [];
       const pre = { rito: RITI[0], ufficio: x.a.ufficio || '', rg: x.a.rg || '', giudice: x.a.giudice || '', cliente: cliente || '', controparte: controparte || '', note: '',
