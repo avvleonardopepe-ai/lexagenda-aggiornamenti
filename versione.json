@@ -1,22 +1,22 @@
 {
   "app": {
-    "versione": "1.3.8",
+    "versione": "1.4.0",
     "data": "2026-12-15",
-    "note": "Fascicoli: contatti con PEC, email, WhatsApp e telefono; condivisione di una singola udienza o scadenza. LexPEC: immagini nella firma; in LexPEC si ascoltano in anteprima gli allegati audio (mp3, m4a, wav, ogg) e si guardano i video (mp4, webm).",
+    "note": "LexPEC ora si chiama LexPosta. Scorrendo un messaggio a destra o a sinistra compaiono Archivia, Condividi ed Elimina; anteprima audio e video degli allegati.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.11.10",
+    "versione": "0.11.11",
     "data": "2026-12-15",
-    "note": "Fascicoli: contatti (cliente, CTU, CTP, avvocato della controparte) con PEC, email e WhatsApp; pagoPA predisposto dal fascicolo; deposito con apertura di SLpct; condivisione di una singola udienza o scadenza. LexPEC: immagini nella firma.",
+    "note": "«Apri con LexPosta» per i file .eml, .mbox e .p7m: dal menu del tasto destro di Windows il file si apre direttamente in LexAgenda, sezione LexPosta.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "37b95e9101a81177935bc3f6110f609e967a3889e1662dcdd146050ca213cfa0"
+    "sha256": "6f3f02d7d1be095fa74d221ae76a1909db97ef2d14c2d5b34d8c03b2d41333a1"
   },
   "html": {
     "agenteMin": "0.11.8",
-    "versione": "1.3.8",
+    "versione": "1.4.0",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "e3b553c5769fc0aa46808a1bfcb679077cbbd2f5aaa210bb05b8cb2ad2f7fd81"
+    "sha256": "b66107d338b51b8a097df502b2c7ca6cde08a55375b4e7c1a7f0d9620d83a782"
   },
   "apk": {
     "versionCode": 196,
