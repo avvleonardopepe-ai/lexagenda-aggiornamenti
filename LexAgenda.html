@@ -10817,7 +10817,7 @@ document.addEventListener('change', e => { const k = e.target && e.target.datase
 applicaAspetto();
 
 /* ---------- aggiornamenti: avviso di nuova versione (nessuna installazione automatica) ---------- */
-const VERSIONE_APP = '1.4.1';
+const VERSIONE_APP = '1.4.2';
 const URL_AGGIORNAMENTI = 'https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/versione.json';
 st.agg = { dati: null, agente: '', stato: '', nascosti: [] };
 /* «Più tardi» vale solo fino alla chiusura del programma: alla riapertura l'avviso ricompare */
@@ -13085,10 +13085,20 @@ async function importaNoteTel(testo) {
       if (!n || !/^[\w-]{4,60}$/.test(String(n.id || '')) || !n.dati || typeof n.dati !== 'object' || gia.has(n.id)) continue;
       const creato = T(n.creato, 40) || ora, d0 = n.dati;
       if (n.op === 'mod') {
-        if (!/^[\w-]{4,60}$/.test(String(n.ref || '')) || !['scadenze', 'mediazioni'].includes(n.coll)) continue;
+        if (!/^[\w-]{4,60}$/.test(String(n.ref || '')) || !['scadenze', 'mediazioni', 'fascicoli'].includes(n.coll)) continue;
         const rif = db.doc(n.coll + '/' + n.ref); let es = null; try { const sn = await rif.get(); es = sn.exists ? sn.data() : null; } catch (e) {}
         if (!es) continue;
         const gi = (es.modMobile || []).concat([n.id]).slice(-30);
+        if (n.coll === 'fascicoli') {
+          /* contatti aggiunti, cambiati o tolti dal telefono: si applicano solo le differenze, senza perdere quelli inseriti nel frattempo sul computer */
+          const pul = l => (Array.isArray(l) ? l : []).slice(0, 60).map(c => ({ ruolo: RUOLI_CONTATTO.some(r => r[0] === (c && c.ruolo)) ? c.ruolo : 'altro', nome: T(c && c.nome, 160), pec: T(c && c.pec, 200), email: T(c && c.email, 200), tel: T(c && c.tel, 40) })).filter(c => c.nome && (c.pec || c.email || c.tel));
+          if (!Array.isArray(n.dati.contatti)) continue;
+          const nuovi = pul(n.dati.contatti), prima = pul(n.dati.contattiPrima), k = c => nz(c.nome), uguale = (a, b) => a.ruolo === b.ruolo && a.pec === b.pec && a.email === b.email && a.tel === b.tel && a.nome === b.nome;
+          const cur = pul(es.contatti);
+          for (const c of prima) if (!nuovi.some(x => k(x) === k(c))) { const j = cur.findIndex(x => k(x) === k(c)); if (j >= 0) cur.splice(j, 1); }
+          for (const c of nuovi) { const p0 = prima.find(x => k(x) === k(c)); if (p0 && uguale(p0, c)) continue; const j = cur.findIndex(x => k(x) === k(c)); if (j >= 0) cur[j] = c; else cur.push(c); }
+          await rif.update({ contatti: cur, modMobile: gi }); nuoviIds.push(n.id); modificati++; continue;
+        }
         if (n.coll === 'scadenze') { const nd = mkAdem(n.dati); if (!nd.titolo || !nd.data || es.tipo !== 'adempimento') continue; await rif.update({ ...nd, modMobile: gi }); }
         else { const nd = mkMed(n.dati); if (!nd.oggetto) continue; await rif.update({ ...nd, modMobile: gi }); await derivate({ ...es, ...nd }, n.ref); }
         nuoviIds.push(n.id); modificati++; continue;

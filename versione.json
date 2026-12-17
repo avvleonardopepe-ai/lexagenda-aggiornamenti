@@ -1,22 +1,22 @@
 {
   "app": {
-    "versione": "1.4.1",
+    "versione": "1.4.2",
     "data": "2026-12-17",
-    "note": "Termini: ricerca per parola o articolo, giorni concessi modificabili, termini penali; codici e «vai all'articolo»; rotellina al posto della scheda Dati; adempimento dal fascicolo.",
+    "note": "Fascicolo: PEC ed email in LexPosta, contatti da aggiungere e modificare dal telefono, udienza inviata a un contatto via WhatsApp, PEC o email.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.11.13",
+    "versione": "0.11.14",
     "data": "2026-12-17",
-    "note": "Termini: ricerca per parola o articolo (anche tra altri giudici), giorni concessi modificabili, termini penali; codici e leggi con «vai all'articolo» e link all'articolo del termine.",
+    "note": "Riceve i contatti dei fascicoli aggiunti o modificati dall'app del cellulare, senza perdere quelli inseriti sul computer.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "e42c996b344d90a756d11b441042679018c5ece2e93f881723c0db8ff676ae95"
+    "sha256": "73971531575053fd97698ccc09b47c415338c8099f77c04c6a4129434ea48c2d"
   },
   "html": {
     "agenteMin": "0.11.8",
-    "versione": "1.4.1",
+    "versione": "1.4.2",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "608ed2d6a7dda9dc6d8fb454ef8bf33dd432f2b3d7c2105132e940c30038551d"
+    "sha256": "b4ac6695e68812f4eacc7311e75dc2a471e83acab5b6df54b7610f6c6dc5704a"
   },
   "apk": {
     "versionCode": 207,
