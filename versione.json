@@ -1,22 +1,22 @@
 {
   "app": {
-    "versione": "1.4.0",
-    "data": "2026-12-15",
-    "note": "LexPEC ora si chiama LexPosta. Scorrendo un messaggio a destra o a sinistra compaiono Archivia, Condividi ed Elimina; anteprima audio e video degli allegati.",
+    "versione": "1.4.1",
+    "data": "2026-12-17",
+    "note": "Termini: ricerca per parola o articolo, giorni concessi modificabili, termini penali; codici e «vai all'articolo»; rotellina al posto della scheda Dati; adempimento dal fascicolo.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.11.12",
-    "data": "2026-12-16",
-    "note": "Fascicolo rinnovato: barra dei comandi (evento, adempimento, termini, PCT, deposito, PEC, pagamento, compenso, pro-forma), righe con menu, dati leggibili; pagoPA in tre passi; nuovi termini (281-duodecies c. 4, 352, 275-bis, 189); LexPosta a tutta larghezza; scheda Smistamento con creazione di adempimenti; tolta la scheda Note.",
+    "versione": "0.11.13",
+    "data": "2026-12-17",
+    "note": "Termini: ricerca per parola o articolo (anche tra altri giudici), giorni concessi modificabili, termini penali; codici e leggi con «vai all'articolo» e link all'articolo del termine.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "1ae79a3d75b2c51227768f3348157e4e84a31d45309ebffb20fd8ce53408b6ea"
+    "sha256": "e42c996b344d90a756d11b441042679018c5ece2e93f881723c0db8ff676ae95"
   },
   "html": {
     "agenteMin": "0.11.8",
-    "versione": "1.4.0",
+    "versione": "1.4.1",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "68e4e893105ff07e02c2d1fb77fc3ba9200ceb5787c004c19a3fcb6fb95988e9"
+    "sha256": "608ed2d6a7dda9dc6d8fb454ef8bf33dd432f2b3d7c2105132e940c30038551d"
   },
   "apk": {
     "versionCode": 203,
