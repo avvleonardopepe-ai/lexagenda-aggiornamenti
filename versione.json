@@ -1,22 +1,22 @@
 {
   "app": {
-    "versione": "1.4.4",
+    "versione": "1.4.5",
     "data": "2026-12-18",
-    "note": "LexPosta: invio programmato (giorno e ora) — per le caselle Gmail il messaggio parte direttamente da Gmail anche a computer e telefono spenti; bozze salvate da sole e legate al messaggio a cui rispondi, condivisione come testo o come file .eml, scrittura più comoda sul telefono.",
+    "note": "Note alle udienze e agli incontri anche dal telefono: dalla pagina dell'udienza «+ Aggiungi note», poi il computer le riceve alla sincronizzazione.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.11.18",
+    "versione": "0.11.19",
     "data": "2026-12-18",
-    "note": "Fascicolo: nuovo tasto Documenti; Termini, Compenso, PCT, Documenti e PEC si aprono in finestre da ridurre a icona o chiudere, senza lasciare il fascicolo; la PEC si scrive, si invia o si programma dalla finestra. LexPosta: i messaggi programmati partono all'ora scelta; quelli delle caselle Gmail partono direttamente da Gmail, anche a computer spento.",
+    "note": "Le note alle udienze scritte sul telefono arrivano nel fascicolo. Fascicolo: tasto Documenti e finestre per i comandi della barra.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "33a6edc940770efb0c01f6d630925e96287c8eea58411aa8489cc8f46b99d46e"
+    "sha256": "fc91cb3eda765a66d7086ff18dc11249f4e9c726adf8af3bb544d1e9f6252de1"
   },
   "html": {
     "agenteMin": "0.11.8",
-    "versione": "1.4.4",
+    "versione": "1.4.5",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "f94629bc24f677a411c790bd75a5043153e035fe03ea1c0c9152e1c945388ab8"
+    "sha256": "3ba2b6138849861aa2019316fd88f1998c358ecc8eb59143fa0db5bfd65a6761"
   },
   "apk": {
     "versionCode": 212,

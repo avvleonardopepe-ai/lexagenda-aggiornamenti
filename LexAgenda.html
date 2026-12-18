@@ -10952,7 +10952,7 @@ document.addEventListener('change', e => { const k = e.target && e.target.datase
 applicaAspetto();
 
 /* ---------- aggiornamenti: avviso di nuova versione (nessuna installazione automatica) ---------- */
-const VERSIONE_APP = '1.4.4';
+const VERSIONE_APP = '1.4.5';
 const URL_AGGIORNAMENTI = 'https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/versione.json';
 st.agg = { dati: null, agente: '', stato: '', nascosti: [] };
 /* «Più tardi» vale solo fino alla chiusura del programma: alla riapertura l'avviso ricompare */
@@ -13233,6 +13233,13 @@ async function importaNoteTel(testo) {
           for (const c of prima) if (!nuovi.some(x => k(x) === k(c))) { const j = cur.findIndex(x => k(x) === k(c)); if (j >= 0) cur.splice(j, 1); }
           for (const c of nuovi) { const p0 = prima.find(x => k(x) === k(c)); if (p0 && uguale(p0, c)) continue; const j = cur.findIndex(x => k(x) === k(c)); if (j >= 0) cur[j] = c; else cur.push(c); }
           await rif.update({ contatti: cur, modMobile: gi }); nuoviIds.push(n.id); modificati++; continue;
+        }
+        if (n.coll === 'scadenze' && n.dati.soloNote) {
+          /* note di un'udienza o di un incontro scritte sul telefono */
+          if (es.tipo !== 'udienza' && es.tipo !== 'incontro') continue;
+          const nota = T(n.dati.noteSvolta, 2000); await rif.update({ noteSvolta: nota, modMobile: gi });
+          if (nota && nota !== String(es.noteSvolta || '').trim() && es.fascicoloId) accodaAggiornamento(es.fascicoloId, `Esito: ${es.titolo} del ${fmt(es.data)}`, [nota]);
+          nuoviIds.push(n.id); modificati++; continue;
         }
         if (n.coll === 'scadenze') { const nd = mkAdem(n.dati); if (!nd.titolo || !nd.data || es.tipo !== 'adempimento') continue; await rif.update({ ...nd, modMobile: gi }); }
         else { const nd = mkMed(n.dati); if (!nd.oggetto) continue; await rif.update({ ...nd, modMobile: gi }); await derivate({ ...es, ...nd }, n.ref); }
