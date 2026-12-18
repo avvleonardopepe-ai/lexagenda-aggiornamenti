@@ -1,22 +1,22 @@
 {
   "app": {
-    "versione": "1.4.2",
-    "data": "2026-12-17",
-    "note": "Fascicolo: PEC ed email in LexPosta, contatti da aggiungere e modificare dal telefono, udienza inviata a un contatto via WhatsApp, PEC o email.",
+    "versione": "1.4.4",
+    "data": "2026-12-18",
+    "note": "LexPosta: invio programmato (giorno e ora) — per le caselle Gmail il messaggio parte direttamente da Gmail anche a computer e telefono spenti; bozze salvate da sole e legate al messaggio a cui rispondi, condivisione come testo o come file .eml, scrittura più comoda sul telefono.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.11.15",
+    "versione": "0.11.18",
     "data": "2026-12-18",
-    "note": "LexPosta: i messaggi .eml, .mbox e .p7m aperti da Windows con «Apri con LexPosta» ora vengono letti anche se sono vecchi.",
+    "note": "Fascicolo: nuovo tasto Documenti; Termini, Compenso, PCT, Documenti e PEC si aprono in finestre da ridurre a icona o chiudere, senza lasciare il fascicolo; la PEC si scrive, si invia o si programma dalla finestra. LexPosta: i messaggi programmati partono all'ora scelta; quelli delle caselle Gmail partono direttamente da Gmail, anche a computer spento.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "36535acc865424cdba2a04e340a41d0de8a2c8fbb44eeeb862b1371e6b55092d"
+    "sha256": "2629e6b8eab9ea983cc1ab728b5cd1f38c71a8d05fd496be7e7c81736be343b1"
   },
   "html": {
     "agenteMin": "0.11.8",
-    "versione": "1.4.2",
+    "versione": "1.4.4",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "b4ac6695e68812f4eacc7311e75dc2a471e83acab5b6df54b7610f6c6dc5704a"
+    "sha256": "f94629bc24f677a411c790bd75a5043153e035fe03ea1c0c9152e1c945388ab8"
   },
   "apk": {
     "versionCode": 207,
