@@ -10,7 +10,7 @@
     "data": "2026-12-18",
     "note": "Fascicolo: nuovo tasto Documenti; Termini, Compenso, PCT, Documenti e PEC si aprono in finestre da ridurre a icona o chiudere, senza lasciare il fascicolo; la PEC si scrive, si invia o si programma dalla finestra. LexPosta: i messaggi programmati partono all'ora scelta; quelli delle caselle Gmail partono direttamente da Gmail, anche a computer spento.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "2629e6b8eab9ea983cc1ab728b5cd1f38c71a8d05fd496be7e7c81736be343b1"
+    "sha256": "33a6edc940770efb0c01f6d630925e96287c8eea58411aa8489cc8f46b99d46e"
   },
   "html": {
     "agenteMin": "0.11.8",
