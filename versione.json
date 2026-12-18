@@ -6,11 +6,11 @@
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.11.14",
-    "data": "2026-12-17",
-    "note": "Riceve i contatti dei fascicoli aggiunti o modificati dall'app del cellulare, senza perdere quelli inseriti sul computer.",
+    "versione": "0.11.15",
+    "data": "2026-12-18",
+    "note": "LexPosta: i messaggi .eml, .mbox e .p7m aperti da Windows con «Apri con LexPosta» ora vengono letti anche se sono vecchi.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "73971531575053fd97698ccc09b47c415338c8099f77c04c6a4129434ea48c2d"
+    "sha256": "36535acc865424cdba2a04e340a41d0de8a2c8fbb44eeeb862b1371e6b55092d"
   },
   "html": {
     "agenteMin": "0.11.8",
