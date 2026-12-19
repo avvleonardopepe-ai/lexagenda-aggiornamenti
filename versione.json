@@ -1,22 +1,22 @@
 {
   "app": {
-    "versione": "1.4.5",
-    "data": "2026-12-18",
-    "note": "Note alle udienze e agli incontri anche dal telefono: dalla pagina dell'udienza «+ Aggiungi note», poi il computer le riceve alla sincronizzazione.",
+    "versione": "1.4.6",
+    "data": "2026-12-19",
+    "note": "Nuovo widget per la schermata Home: «LexAgenda · Settimana» riepiloga scadenze, udienze e attività dei prossimi 7 giorni; toccando una voce si apre nell'app.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.11.19",
-    "data": "2026-12-18",
-    "note": "Le note alle udienze scritte sul telefono arrivano nel fascicolo. Fascicolo: tasto Documenti e finestre per i comandi della barra.",
+    "versione": "0.11.20",
+    "data": "2026-12-19",
+    "note": "Allineamento con l'app 1.4.6 (widget della settimana sul telefono).",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "fc91cb3eda765a66d7086ff18dc11249f4e9c726adf8af3bb544d1e9f6252de1"
+    "sha256": "2ebeeecb07bdc633d25389651ebdfdd11e3f7a8a2ad7485bc1f3c2b250c1cf53"
   },
   "html": {
     "agenteMin": "0.11.8",
-    "versione": "1.4.5",
+    "versione": "1.4.6",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "3ba2b6138849861aa2019316fd88f1998c358ecc8eb59143fa0db5bfd65a6761"
+    "sha256": "77eb0374640626326e184cf7c78660e59736439efb261e7a0b584c84a02dd3e6"
   },
   "apk": {
     "versionCode": 218,
