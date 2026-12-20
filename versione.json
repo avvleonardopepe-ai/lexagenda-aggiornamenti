@@ -1,22 +1,22 @@
 {
   "app": {
-    "versione": "1.4.7",
+    "versione": "1.4.8",
     "data": "2026-12-20",
-    "note": "LexPosta: si aprono anche i messaggi di Outlook (.msg), con allegati e messaggi inoltrati, anche quando arrivano come allegato di una mail.",
+    "note": "Adempimenti: ora compaiono anche quelli abbinati a un fascicolo (anche se creati dai Comandi). Scheda LexAgenda: fascicoli e adempimenti preparati in una chat con Claude si caricano tutti insieme, incollandoli nei Comandi o condividendo il testo con LexAgenda.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.11.21",
+    "versione": "0.11.22",
     "data": "2026-12-20",
-    "note": "LexPosta: si aprono anche i messaggi di Outlook (.msg), anche con «Apri con» da Esplora file.",
+    "note": "Fascicoli e adempimenti dalle chat con Claude: incolla la scheda nei Comandi, oppure collega le chat di Claude (estensione «LexAgenda per le chat») e conferma con un clic quello che Claude invia.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "51fef8c2500b2ea6666ef9e9f2639f52fab7d5a023aabe79ff17314a05e113e0"
+    "sha256": "dbe4ef3388060cd7523760323e4bc665f49a4adf4c460ffe1b06a8124858328d"
   },
   "html": {
     "agenteMin": "0.11.8",
-    "versione": "1.4.7",
+    "versione": "1.4.8",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "4c685ec73414b54bef2534e4e637a53e80d2f45264331a9688fe1cb7a1f48da9"
+    "sha256": "975a746b074faf2b70a702cb62c792a7c298721a1be7d4b88d2ac19226f058f5"
   },
   "apk": {
     "versionCode": 221,

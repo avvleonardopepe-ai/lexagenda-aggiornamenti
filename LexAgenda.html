@@ -3454,6 +3454,80 @@ const LXCMD = (() => {
 })();
 /*CMD-FINE*/
 
+/* ---------- scheda LexAgenda: fascicoli e adempimenti preparati in una chat con Claude, da caricare in un colpo ----------
+   Formato (JSON, anche dentro altro testo, con o senza la riga «LEXAGENDA»):
+   { "fascicoli": [ { "rif": "F1", "cliente": "…", "controparte": "…", "ufficio": "Tribunale di …", "rg": "1234/2026", "rito": "…", "giudice": "…", "posizione": "attore|convenuto", "note": "…" } ],
+     "adempimenti": [ { "titolo": "…", "data": "AAAA-MM-GG", "ora": "HH:MM", "categoria": "notifica|deposito|…", "priorita": "urgente|importante|ordinaria", "nota": "…",
+                        "fascicolo": "F1" | "1234/2026" | { "rg": "…", "ufficio": "…", "cliente": "…" } } ] }
+   LXSCHEDA.leggi(testo, { fascicoli, oggi }) -> { voci, nuovi, avvisi } oppure null se il testo non contiene una scheda, oppure { errore } */
+const LXSCHEDA = (() => {
+  const T = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, n);
+  const D = v => { v = String(v || '').trim(); let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v); if (m) return m[0]; m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(v); if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; return ''; };
+  const H = v => { const m = /^(\d{1,2})[:.](\d{2})$/.exec(String(v || '').trim()); return m && +m[1] < 24 && +m[2] < 60 ? m[1].padStart(2, '0') + ':' + m[2] : ''; };
+  const N = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9/]+/g, ' ').trim();
+  const CAT = ['notifica', 'deposito', 'iscrizione', 'termine', 'comunicazione', 'copie', 'pagamento', 'cliente', 'altro'];
+  const RITI = ['Ordinario di cognizione', 'Semplificato di cognizione', 'Lavoro', 'Monitorio', 'Cautelare', 'Esecuzione', 'Famiglia', 'Altro'];
+  const idNuovo = p => p + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  function estrai(testo) {
+    const t = String(testo || ''); const i = t.indexOf('{'), j = t.lastIndexOf('}');
+    const a = t.indexOf('['), b = t.lastIndexOf(']');
+    for (const [x, y] of [[i, j], [a, b]]) { if (x < 0 || y <= x) continue; try { return JSON.parse(t.slice(x, y + 1)); } catch (e) {} }
+    return undefined;
+  }
+  function leggi(testo, opz = {}) {
+    const marcata = /\blexagenda\b/i.test(String(testo || '').slice(0, 400));
+    let j = estrai(testo);
+    if (j === undefined) return marcata && /[{[]/.test(testo) ? { errore: 'La scheda non è leggibile: copia tutto il testo, dalla prima all\'ultima parentesi graffa.' } : null;
+    if (Array.isArray(j)) j = { adempimenti: j };
+    if (!j || typeof j !== 'object') return null;
+    const FF = [].concat(j.fascicoli || j.fascicolo || []), AA = [].concat(j.adempimenti || j.attivita || j.attività || j.scadenze || j.adempimento || []);
+    if (!FF.length && !AA.length) return marcata ? { errore: 'La scheda non contiene fascicoli né adempimenti.' } : null;
+    const esistenti = (opz.fascicoli || []).filter(f => f && f.stato !== 'archiviato'), oggi = opz.oggi || new Date().toISOString().slice(0, 10);
+    const voci = [], nuovi = [], avvisi = [], rif = new Map(), creato = new Date().toISOString();
+    const trova = r => {
+      if (r == null || r === '') return { id: '' };
+      if (typeof r === 'string') {
+        if (rif.has(r)) return rif.get(r);
+        const e = esistenti.find(f => f.id === r); if (e) return { id: e.id, nome: e.cliente };
+        if (/^\d{1,7}\/\d{2,4}$/.test(r.trim())) r = { rg: r.trim() }; else r = { cliente: r };
+      }
+      if (r.rif && rif.has(r.rif)) return rif.get(r.rif);
+      let c = esistenti;
+      if (r.rg) { c = c.filter(f => String(f.rg || '').trim() === String(r.rg).trim()); if (r.ufficio && c.length > 1) c = c.filter(f => N(f.ufficio).includes(N(r.ufficio)) || N(r.ufficio).includes(N(f.ufficio))); }
+      else if (r.cliente) { const q = N(r.cliente); c = c.filter(f => N(f.cliente).includes(q) || N((f.parti || []).map(p => p.nome).join(' ')).includes(q)); if (r.controparte && c.length > 1) c = c.filter(f => N(f.controparte).includes(N(r.controparte))); }
+      else c = [];
+      if (c.length === 1) return { id: c[0].id, nome: c[0].cliente };
+      return { id: '', manca: c.length ? 'più fascicoli corrispondono a ' + (r.rg || r.cliente) : 'nessun fascicolo corrisponde a ' + (r.rg || r.cliente || 'quanto indicato') };
+    };
+    for (const f of FF.slice(0, 50)) {
+      if (!f || typeof f !== 'object') continue;
+      const cl = T(f.cliente || f.assistito, 200), uf = T(f.ufficio, 200), rg = T(f.rg || f.ruolo, 30);
+      if (!cl) { avvisi.push('Un fascicolo senza cliente non è stato considerato.'); continue; }
+      const gia = rg && esistenti.find(z => String(z.rg || '').trim() === rg && (!uf || N(z.ufficio) === N(uf)));
+      if (gia) { if (f.rif) rif.set(String(f.rif), { id: gia.id, nome: gia.cliente }); avvisi.push(`Il fascicolo ${cl} (RG ${rg}) è già in agenda: uso quello.`); continue; }
+      const id = idNuovo('cf'), co = T(f.controparte, 200);
+      const dati = { cliente: cl, controparte: co, ufficio: uf, rg, rito: RITI.find(x => N(x) === N(f.rito)) || (f.rito ? 'Altro' : ''), giudice: T(f.giudice, 100), posizione: ['attore', 'convenuto'].includes(N(f.posizione)) ? N(f.posizione) : '', note: T(f.note || f.nota, 2000) };
+      if (f.rif) rif.set(String(f.rif), { id, nome: cl });
+      rif.set(cl, rif.get(cl) || { id, nome: cl });
+      nuovi.push({ id, coll: 'fascicoli', dati, creato });
+      voci.push({ tipo: 'fascicolo', titolo: cl + (co ? ' c. ' + co : ''), descr: [uf, rg ? 'RG ' + rg : 'RG da indicare', dati.rito].filter(Boolean).join(' · ') });
+    }
+    for (const a of AA.slice(0, 200)) {
+      if (!a || typeof a !== 'object') continue;
+      const titolo = T(a.titolo || a.attivita || a.descrizione, 200), data = D(a.data || a.scadenza || a.entro);
+      if (!titolo || !data) { avvisi.push(`Adempimento «${titolo || 'senza titolo'}» senza ${titolo ? 'data' : 'titolo'}: non considerato.`); continue; }
+      const fx = trova(a.fascicolo != null ? a.fascicolo : a.fascicoloId != null ? a.fascicoloId : a.rg != null ? { rg: a.rg, ufficio: a.ufficio } : null);
+      const cat = CAT.includes(N(a.categoria)) ? N(a.categoria) : 'altro', pr = ['urgente', 'importante', 'ordinaria'].includes(N(a.priorita)) ? N(a.priorita) : 'ordinaria';
+      const dati = { titolo, data, ora: H(a.ora), categoria: cat, priorita: pr, nota: T(a.nota || a.note, 1000), fascicoloId: fx.id || '' };
+      const id = idNuovo('ca'); nuovi.push({ id, coll: 'scadenze', dati, creato });
+      const av = []; if (fx.manca) av.push('fascicolo non abbinato: ' + fx.manca); if (data < oggi) av.push('data già passata');
+      voci.push({ tipo: 'adempimento', titolo, descr: [data.split('-').reverse().join('/') + (dati.ora ? ' ore ' + dati.ora : ''), fx.nome ? 'fascicolo ' + fx.nome : 'senza fascicolo', pr !== 'ordinaria' ? pr : ''].filter(Boolean).join(' · '), avvisi: av });
+    }
+    if (!voci.length) return { errore: avvisi[0] || 'Nella scheda non c\'è niente da caricare.' };
+    return { voci, nuovi, avvisi };
+  }
+  return { leggi };
+})();
 /* ---------- agente a comandi (scritti o dettati) ---------- */
 function apriDocumentoCmd(r) {
   const c = r.campi, f = c.fascicoloId ? fasc(c.fascicoloId) : null;
@@ -3467,17 +3541,71 @@ function apriDocumentoCmd(r) {
   st.calc.sezione = 'fattura'; st.view = 'strumenti'; window.scrollTo(0, 0); render();
   toast(`${x.doc === 'proforma' ? 'Pro-forma' : 'Prospetto fattura'} preparato per ${f.cliente || 'il fascicolo'}: controlla le voci.`);
 }
+/* carica una scheda (da una chat con Claude, incollata nei Comandi o arrivata dal collegamento con Claude) */
+async function caricaScheda(r, origine) {
+  const n = await importaNoteTel(JSON.stringify({ app: 'LexAgenda-note', note: [], fatti: [], nuovi: r.nuovi }), { esterno: true, origine });
+  const fa = r.nuovi.filter(x => x.coll === 'fascicoli').length, ad = r.nuovi.length - fa;
+  toast(n ? `Caricati ${[fa ? fa + (fa === 1 ? ' fascicolo' : ' fascicoli') : '', ad ? ad + (ad === 1 ? ' adempimento' : ' adempimenti') : ''].filter(Boolean).join(' e ')} ${origine}` : 'Niente di nuovo da caricare: le voci erano già in agenda');
+  return n;
+}
+function anteprimaScheda(r) {
+  return `<div class="card" style="padding:12px;display:grid;gap:8px"><div class="eyebrow">Da caricare</div>
+    ${r.voci.map(v => `<div style="display:grid;gap:2px;padding:6px 0;border-top:1px solid var(--line)"><span><span class="pill">${v.tipo === 'fascicolo' ? 'Nuovo fascicolo' : 'Adempimento'}</span> <b>${esc(v.titolo)}</b></span><span class="muted" style="font-size:13px">${esc(v.descr)}</span>${(v.avvisi || []).map(a => `<span style="color:var(--danger,#a3261c);font-size:13px">${esc(a)}</span>`).join('')}</div>`).join('')}
+    ${r.avvisi.map(a => `<p class="notice" style="margin:0">${esc(a)}</p>`).join('')}
+    <p class="muted" style="margin:0;font-size:13px">I fascicoli nuovi restano «da completare»: aggiungi poi i dati mancanti (parti, giudice, valore).</p></div>`;
+}
+const DA_CHAT = { visti: new Set(), aperta: false };
+async function controllaDaChat() {
+  if (!desktopPosta() || DA_CHAT.aperta) return;
+  let r; try { r = await mcp.callTool(SRV, 'lexagenda_da_chat', {}, { cache: false }); } catch (e) { return; }
+  const el = ((r && r.payload && r.payload.richieste) || []).filter(x => !DA_CHAT.visti.has(x.id));
+  if (!el.length) return;
+  const x = el[0]; DA_CHAT.visti.add(x.id);
+  const sch = LXSCHEDA.leggi(JSON.stringify(x.scheda || {}), { fascicoli: st.fascicoli, oggi: oggi() });
+  if (!sch || sch.errore) { try { await mcp.callTool(SRV, 'lexagenda_da_chat_esito', { id: x.id, esito: 'scartata', motivo: (sch && sch.errore) || 'scheda vuota' }); } catch (e) {} return; }
+  DA_CHAT.aperta = true;
+  modal(`<div class="stack" data-nodoc><div><div class="eyebrow">Dalla chat con Claude${x.creata ? ' · ' + esc(new Date(x.creata).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) : ''}</div><h2>Da caricare in agenda</h2></div>
+    ${x.nota ? `<p style="margin:0">${esc(x.nota)}</p>` : ''}${anteprimaScheda(sch)}
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn primary" id="dc-ok">Carica tutto (${sch.voci.length})</button><button type="button" class="btn" id="dc-no">Scarta</button></div></div>`);
+  const fine = async (esito, extra) => { DA_CHAT.aperta = false; try { await mcp.callTool(SRV, 'lexagenda_da_chat_esito', { id: x.id, esito, ...(extra || {}) }); } catch (e) {} };
+  $('#dc-ok').addEventListener('click', async ev => { ev.target.disabled = true; try { const n = await caricaScheda(sch, 'dalla chat con Claude'); await fine('caricata', { caricate: n }); chiudi(); render(); setTimeout(controllaDaChat, 800); } catch (e) { ev.target.disabled = false; toast(failMsg(e)); } });
+  $('#dc-no').addEventListener('click', async () => { await fine('scartata', { motivo: 'scartata dall\'avvocato' }); chiudi(); setTimeout(controllaDaChat, 800); });
+}
+/* l'elenco dei fascicoli (solo dati identificativi) resta a disposizione delle chat con Claude, per abbinare gli adempimenti */
+let indiceChatChiave = '';
+async function pubblicaIndiceChat() {
+  if (!desktopPosta()) return;
+  const fs = (st.fascicoli || []).filter(f => f.stato !== 'archiviato').map(f => ({ id: f.id, cliente: f.cliente || '', controparte: f.controparte || '', ufficio: f.ufficio || '', rg: f.rg || '', giudice: f.giudice || '', rito: f.rito || '' }));
+  const k = JSON.stringify(fs); if (k === indiceChatChiave) return; indiceChatChiave = k;
+  try { await mcp.callTool(SRV, 'lexagenda_indice', { fascicoli: fs }); } catch (e) { indiceChatChiave = ''; }
+}
+setInterval(() => { if (typeof st !== 'undefined' && st.ready && st.ready.f) { pubblicaIndiceChat(); controllaDaChat(); } }, 45000);
+setTimeout(() => { if (typeof st !== 'undefined' && st.ready && st.ready.f) { pubblicaIndiceChat(); controllaDaChat(); } }, 8000);
+async function collegaChatClaude() {
+  if (!desktopPosta()) return toast('Serve LexAgenda Posta per Windows su questo computer.');
+  try { const r = await mcp.callTool(SRV, 'lexagenda_installa_estensione_chat', {}); toast((r && r.payload && r.payload.messaggio) || 'Si apre Claude: conferma l\'installazione dell\'estensione «LexAgenda per le chat».'); }
+  catch (e) { toast('Non riuscito: ' + (e.message || e)); }
+}
 function formComando(testo0) {
   modal(`<form id="fc" class="stack">
     <div><div class="eyebrow">Agente</div><h2>Comandi</h2></div>
-    <p class="muted" style="margin:0">Scrivi o detta che cosa creare: fascicoli, adempimenti, scadenze, mediazioni e negoziazioni. Prima di salvare vedi sempre il modulo già compilato.</p>
+    <p class="muted" style="margin:0">Scrivi o detta che cosa creare: fascicoli, adempimenti, scadenze, mediazioni e negoziazioni. Prima di salvare vedi sempre il modulo già compilato. Puoi anche incollare la <b>scheda LexAgenda</b> preparata in una chat con Claude: carica più fascicoli e adempimenti insieme.</p>
+    <details><summary class="muted">Caricare direttamente dalle chat con Claude</summary><div style="display:grid;gap:8px;margin-top:8px"><p class="muted" style="margin:0;font-size:13px">Con l'estensione «LexAgenda per le chat» installata nell'app di Claude su questo computer, in qualsiasi chat puoi chiedere a Claude di caricare fascicoli e adempimenti: arrivano qui e li confermi con un clic. Funziona anche dalle chat sul telefono collegate a questo computer.</p><div><button type="button" class="btn sm" id="fc-collega">Collega le chat di Claude</button></div></div></details>
     <label class="f"><span>Comando</span><textarea id="fc-t" rows="3" placeholder="Es. nuovo adempimento notificare il ricorso a Bianchi nel fascicolo Rossi il 12 febbraio alle 10:30 urgente">${esc(testo0 || '')}</textarea></label>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="fc-mic"><svg class="ico-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg> Detta</button><button class="btn primary" type="submit">Interpreta</button></div>
     <div id="fc-ris"></div>
     <details><summary class="muted">Esempi</summary><ul style="margin:8px 0 0;padding-left:18px"><li>Nuovo adempimento notificare il ricorso a Bianchi nel fascicolo Rossi il 12 febbraio alle 10:30 urgente</li><li>Ricordami di depositare la memoria per la causa 1234/2026 entro il 15 gennaio</li><li>Nuova mediazione risarcimento danni istante Rossi contro Bianchi il 3 marzo alle 15</li><li>Nuova negoziazione assistita sinistro stradale risposta entro 15 gennaio termine 10 marzo</li><li>Nuovo fascicolo cliente Esposito contro Romano RG 4521/2026 Tribunale di Nocera Inferiore attore</li></ul></details></form>`);
   const NOME = { adempimento: 'Adempimento', mediazione: 'Mediazione', negoziazione: 'Negoziazione assistita', fascicolo: 'Nuovo fascicolo', proforma: 'Pro-forma', fattura: 'Prospetto di fattura' };
+  const bc = $('#fc-collega'); if (bc) bc.addEventListener('click', collegaChatClaude);
   const interpreta = () => {
-    const r = LXCMD.interpreta($('#fc-t').value, { fascicoli: st.fascicoli.filter(f => f.stato !== 'archiviato'), oggi: oggi() }), z = $('#fc-ris');
+    const z = $('#fc-ris'), sch = LXSCHEDA.leggi($('#fc-t').value, { fascicoli: st.fascicoli, oggi: oggi() });
+    if (sch) {
+      if (sch.errore) { z.innerHTML = `<p class="notice" style="margin:0">${esc(sch.errore)}</p>`; return; }
+      z.innerHTML = anteprimaScheda(sch) + `<div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="btn primary" id="fc-carica">Carica tutto (${sch.voci.length})</button></div>`;
+      $('#fc-carica').addEventListener('click', async ev => { ev.target.disabled = true; try { await caricaScheda(sch, 'dalla chat con Claude'); chiudi(); st.view = 'adempimenti'; render(); } catch (e) { ev.target.disabled = false; toast(failMsg(e)); } });
+      return;
+    }
+    const r = LXCMD.interpreta($('#fc-t').value, { fascicoli: st.fascicoli.filter(f => f.stato !== 'archiviato'), oggi: oggi() });
     if (r.errore) { z.innerHTML = `<p class="notice" style="margin:0">${esc(r.errore)}</p>`; return; }
     const f = r.fascicoloId ? st.fascicoli.find(x => x.id === r.fascicoloId) : null;
     z.innerHTML = `<div class="card" style="padding:12px;display:grid;gap:6px"><div class="eyebrow">Ho capito</div><b>${esc(NOME[r.tipo])}</b><div>${esc(r.riepilogo)}</div>${f ? `<div class="muted">Fascicolo: ${esc(f.ufficio)} · RG ${esc(f.rg)} · ${esc(f.cliente || '')}</div>` : ''}${r.avvisi.map(a => `<p class="notice" style="margin:0">${esc(a)}</p>`).join('')}<div><button type="button" class="btn primary" id="fc-apri">Apri il modulo e conferma</button></div></div>`;
@@ -10952,7 +11080,7 @@ document.addEventListener('change', e => { const k = e.target && e.target.datase
 applicaAspetto();
 
 /* ---------- aggiornamenti: avviso di nuova versione (nessuna installazione automatica) ---------- */
-const VERSIONE_APP = '1.4.7';
+const VERSIONE_APP = '1.4.8';
 const URL_AGGIORNAMENTI = 'https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/versione.json';
 st.agg = { dati: null, agente: '', stato: '', nascosti: [] };
 /* «Più tardi» vale solo fino alla chiusura del programma: alla riapertura l'avviso ricompare */
@@ -13177,11 +13305,12 @@ async function testoNoteTel(crea) {
   }
   return undefined;   /* nessuna cartella collegata */
 }
-async function importaNoteTel(testo) {
+async function importaNoteTel(testo, opz = {}) {
+  const esterno = !!opz.esterno, daDove = esterno ? (opz.origine || 'da Claude') : 'dal telefono';
   let j; try { j = JSON.parse(testo); } catch (e) { throw new Error('Il file delle note non è leggibile.'); }
   if (!j || j.app !== 'LexAgenda-note' || !Array.isArray(j.note)) throw new Error('Il file non è un file di note di LexAgenda.');
   const ora = new Date().toISOString(), presenti = new Map((st.noteMobile || []).map(n => [n.id, n])); let nuove = 0;
-  for (const n of j.note.slice(0, 2000)) {
+  for (const n of (esterno ? [] : j.note.slice(0, 2000))) {
     if (!n || !/^[\w-]{4,40}$/.test(String(n.id || '')) || !String(n.testo || '').trim()) continue;
     const e = presenti.get(n.id), testoN = String(n.testo).slice(0, 4000), fid = n.fascicoloId && fasc(n.fascicoloId) ? n.fascicoloId : '';
     if (!e) { await db.doc('noteMobile/' + n.id).set({ testo: testoN, fascicoloId: fid, creata: String(n.creata || ora), stato: 'nuova', ricevuta: ora }); nuove++; }
@@ -13189,7 +13318,7 @@ async function importaNoteTel(testo) {
   }
   /* voci segnate come fatte (o rimesse da fare) dal telefono: si applicano una sola volta, poi lo stato è del computer */
   let aggiornate = 0;
-  for (const x of (Array.isArray(j.fatti) ? j.fatti.slice(0, 3000) : [])) {
+  for (const x of (!esterno && Array.isArray(j.fatti) ? j.fatti.slice(0, 3000) : [])) {
     if (!x || !/^[\w-]{4,60}$/.test(String(x.id || '')) || !x.quando) continue;
     const s0 = (st.scadenze || []).find(z => z.id === x.id); if (!s0 || s0.stato === 'superata') continue;
     const q = String(x.quando).slice(0, 40); if (String(s0.statoMobile || '') >= q) continue;
@@ -13203,7 +13332,9 @@ async function importaNoteTel(testo) {
   if (lista.length) {
     let giaIds = []; try { const sn = await db.doc('impostazioni/inseritiMobile').get(); giaIds = sn.exists ? (sn.data().ids || []) : []; } catch (e) {}
     const gia = new Set(giaIds), nuoviIds = [], T = (v, n) => String(v == null ? '' : v).slice(0, n), D = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '', H = v => /^\d{2}:\d{2}$/.test(String(v || '')) ? String(v) : '';
-    const fidOk = d => d.fascicoloId && (st.fascicoli || []).some(x => x.id === d.fascicoloId) ? d.fascicoloId : '';
+    const creatiOra = new Set(), fidOk = d => d.fascicoloId && (creatiOra.has(d.fascicoloId) || (st.fascicoli || []).some(x => x.id === d.fascicoloId)) ? d.fascicoloId : '';
+    /* prima i fascicoli, poi il resto: un adempimento può riferirsi a un fascicolo nuovo dello stesso giro */
+    lista.sort((a, b) => (b && b.coll === 'fascicoli' && b.op !== 'mod' ? 1 : 0) - (a && a.coll === 'fascicoli' && a.op !== 'mod' ? 1 : 0));
     const mkAdem = d => { const fid = fidOk(d); return { titolo: T(d.titolo, 200).trim(), data: D(d.data), ora: H(d.ora), categoria: T(d.categoria, 30) || 'altro', priorita: ['urgente', 'importante', 'ordinaria'].includes(d.priorita) ? d.priorita : 'ordinaria', nota: T(d.nota, 1000), fascicoloId: fid, libero: !fid, daAdempimenti: !!fid }; };
     const mkMed = d => { const neg = d.tipo === 'negoziazione'; return { tipo: neg ? 'negoziazione' : 'mediazione', rispostaEntro: neg ? D(d.rispostaEntro) : '', termine: neg ? D(d.termine) : '', oggetto: T(d.oggetto, 250).trim(), istante: T(d.istante, 200), chiamata: T(d.chiamata, 200), organismo: T(d.organismo, 200), numero: T(d.numero, 60), data: D(d.data), ora: H(d.ora), stato: MED_STATI.some(x => x[0] === d.stato) ? d.stato : (D(d.data) ? 'fissata' : 'da-fissare'), fascicoloId: fidOk(d), note: T(d.note, 800), aggiornato: ora }; };
     const derivate = async (doc, id) => {
@@ -13248,7 +13379,7 @@ async function importaNoteTel(testo) {
       if (n.coll === 'scadenze') {
         const nd = mkAdem(n.dati); if (!nd.data || !nd.titolo) continue;
         if ((st.scadenze || []).some(z => z.id === n.id)) { nuoviIds.push(n.id); continue; }
-        await db.doc('scadenze/' + n.id).set({ ...nd, tipo: 'adempimento', stato: 'aperta', calcolo: [T((n.dati.calcolo || [])[0], 200) || "inserito dall'app"], provvisoria: false, comparizione: false, inseritoDaApp: true, creato });
+        await db.doc('scadenze/' + n.id).set({ ...nd, tipo: 'adempimento', stato: 'aperta', calcolo: [T((n.dati.calcolo || [])[0], 200) || (esterno ? 'inserito ' + daDove : "inserito dall'app")], provvisoria: false, comparizione: false, ...(esterno ? { inseritoDa: daDove } : { inseritoDaApp: true }), creato });
         nuoviIds.push(n.id); inseriti++;
       } else if (n.coll === 'mediazioni') {
         const doc = mkMed(n.dati); if (!doc.oggetto) continue;
@@ -13257,15 +13388,16 @@ async function importaNoteTel(testo) {
         await derivate(doc, n.id);
         nuoviIds.push(n.id); inseriti++;
       } else if (n.coll === 'fascicoli') {
-        const cl = T(d0.cliente, 200).trim(), rg = T(d0.rg, 30).trim(), uf = T(d0.ufficio, 200).trim(); if (!cl || !rg || !uf) continue;
-        if ((st.fascicoli || []).some(z => z.id === n.id || (String(z.rg || '').trim() === rg && String(z.ufficio || '').trim().toLowerCase() === uf.toLowerCase()))) { nuoviIds.push(n.id); continue; }
+        const cl = T(d0.cliente, 200).trim(), rg = T(d0.rg, 30).trim(), uf = T(d0.ufficio, 200).trim(); const daChat = esterno || !!d0.daChat; if (!cl || (!daChat && (!rg || !uf))) continue;
+        if ((st.fascicoli || []).some(z => z.id === n.id || (rg && String(z.rg || '').trim() === rg && String(z.ufficio || '').trim().toLowerCase() === uf.toLowerCase()))) { nuoviIds.push(n.id); continue; }
         const co = T(d0.controparte, 200).trim();
-        await db.doc('fascicoli/' + n.id).set({ ufficio: uf, rg, rito: RITI.includes(d0.rito) ? d0.rito : RITI[0], registro: '', autorita: autoritaDa(uf) || 'altro', posizione: ['attore', 'convenuto'].includes(d0.posizione) ? d0.posizione : '', giudice: T(d0.giudice, 100).trim(), cliente: cl, controparte: co, parti: [{ ruolo: 'assistito', genere: generePer(cl), nome: cl, cf: '' }].concat(co ? [{ ruolo: 'controparte', genere: generePer(co), nome: co, cf: '' }] : []), avvocato: '', valore: '', esenteFeriale: d0.rito === 'Lavoro', note: '', stato: 'attivo', daCompletare: true, inseritoDaApp: true, creato });
-        nuoviIds.push(n.id); inseriti++;
+        await db.doc('fascicoli/' + n.id).set({ ufficio: uf, rg, rito: RITI.includes(d0.rito) ? d0.rito : RITI[0], registro: '', autorita: autoritaDa(uf) || 'altro', posizione: ['attore', 'convenuto'].includes(d0.posizione) ? d0.posizione : '', giudice: T(d0.giudice, 100).trim(), cliente: cl, controparte: co, parti: [{ ruolo: 'assistito', genere: generePer(cl), nome: cl, cf: '' }].concat(co ? [{ ruolo: 'controparte', genere: generePer(co), nome: co, cf: '' }] : []), avvocato: '', valore: '', esenteFeriale: d0.rito === 'Lavoro', note: daChat ? T(d0.note, 2000) : '', stato: 'attivo', daCompletare: true, ...(esterno ? { inseritoDa: daDove } : { inseritoDaApp: true }), ...(d0.daChat ? { inseritoDa: 'dalla chat con Claude (telefono)' } : {}), creato });
+        creatiOra.add(n.id); nuoviIds.push(n.id); inseriti++;
       }
     }
     if (nuoviIds.length) { try { await db.doc('impostazioni/inseritiMobile').set({ ids: [...new Set([...giaIds, ...nuoviIds])].slice(-1500), aggiornato: ora }); } catch (e) {} }
   }
+  if (esterno) return inseriti;
   if (inseriti) toast(inseriti === 1 ? '1 inserimento dal telefono (adempimento o procedura)' : inseriti + ' inserimenti dal telefono');
   if (modificati) toast(modificati === 1 ? '1 modifica dal telefono' : modificati + ' modifiche dal telefono');
   if (aggiornate) toast(aggiornate === 1 ? '1 scadenza aggiornata dal telefono' : aggiornate + ' scadenze aggiornate dal telefono');
