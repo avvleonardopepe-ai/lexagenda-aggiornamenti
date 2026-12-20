@@ -10,7 +10,7 @@
     "data": "2026-12-20",
     "note": "Calendario del PdA: l'aggiornamento elimina le udienze che il PdA non riporta più perché rinviate o già superate (con «Ripristina le udienze eliminate» per tornare indietro).",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "ccc5b899b15dbae2e1e7f64de0fe8554a3d2190e36ec8999b7436bfcfc37c172"
+    "sha256": "3c4341ba3eca15513d1379ae8e8b78205aa701c47374f84124ea2561f1801441"
   },
   "html": {
     "agenteMin": "0.11.8",
