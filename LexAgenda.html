@@ -13208,8 +13208,8 @@ function formCalendarioPda() {
     <div><div class="eyebrow">Fascicoli</div><h2>Importa dal calendario del PdA</h2></div>
     <p class="muted" style="margin:0;font-size:13px">Il PdA pubblica un calendario con udienze e termini di tutti i tuoi procedimenti. Da lì LexAgenda ricava ufficio, R.G., giudice e parti, crea i fascicoli che mancano e aggiunge udienze e termini futuri. Puoi ripetere l'importazione quando vuoi: quello che c'è già non viene duplicato.</p>
     <div class="stack" style="gap:6px;padding:10px;border:1px solid var(--line,#ddd);border-radius:8px">
-      <label class="check"><input type="checkbox" id="cal-auto" ${st.calSync.auto ? 'checked' : ''} data-w><span><b>Tieni aggiornato in automatico</b><br><span class="muted">Ogni poche ore LexAgenda rilegge il calendario (serve l'indirizzo qui sotto e il programma LexAgenda Posta): aggiunge le nuove udienze e i nuovi termini, sposta le date cambiate e crea i fascicoli nuovi. Non cancella mai nulla.</span></span></label>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn sm primary" data-a="cal-sync" data-w>Aggiorna ora</button><span class="muted" style="font-size:12px" id="cal-sync-stato">${statoCalSync()}</span></div>
+      <label class="check"><input type="checkbox" id="cal-auto" ${st.calSync.auto ? 'checked' : ''} data-w><span><b>Tieni aggiornato in automatico</b><br><span class="muted">Ogni poche ore LexAgenda rilegge il calendario (serve l'indirizzo qui sotto e il programma LexAgenda Posta): aggiunge le nuove udienze e i nuovi termini, sposta le date cambiate, crea i fascicoli nuovi ed elimina le udienze che il PdA non riporta più perché rinviate o superate. Le altre voci non vengono mai cancellate.</span></span></label>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn sm primary" data-a="cal-sync" data-w>Aggiorna ora</button><button type="button" class="btn sm ghost" data-a="cal-ripristina" data-w title="Rimette le udienze eliminate dall'ultimo aggiornamento">Ripristina le udienze eliminate</button><span class="muted" style="font-size:12px" id="cal-sync-stato">${statoCalSync()}</span></div>
     </div>
     <div class="stack" style="gap:6px">
       <label class="f"><span>Indirizzo del calendario</span><span style="display:flex;gap:6px"><input type="text" id="cal-url" value="${esc(C.url)}" placeholder="https://www.giustizia.toscana.it/pda-rt/api/pda-batch/public/calendar/…" spellcheck="false" style="flex:1"><button type="button" class="btn sm" data-a="cal-scarica">Scarica</button></span></label>
@@ -13916,7 +13916,7 @@ async function sincronizzaCalendarioPda(manuale) {
   if (calSyncInCorso || !canWrite || !db || !(st.ready.f && st.ready.e && st.ready.s !== false)) return;
   if (!URL_CAL_OK(C.url)) { if (manuale) toast('Indica prima l\'indirizzo del calendario del PdA'); return; }
   if (!manuale && !C.auto) return;
-  calSyncInCorso = true; let nf = 0, ne = 0, nm = 0, esito = '';
+  calSyncInCorso = true; let nf = 0, ne = 0, nm = 0, nx = 0, esito = ''; const tolte = { scadenze: [], eventi: [] };
   try {
     const ev = icsEventi(await scaricaCalendarioTesto(C.url));
     if (!ev.length) throw new Error('Il calendario è vuoto o non riconosciuto.');
@@ -13949,9 +13949,18 @@ async function sincronizzaCalendarioPda(manuale) {
         await db.doc('scadenze/' + id).set({ fascicoloId: fid, eventoId: id, titolo: e.titolo, data: e.data, tipo: e.udienza ? 'udienza' : 'perentorio', norma: e.norma || '', calcolo: ['dal calendario del PdA'], provvisoria: false, comparizione: false, stato: 'aperta', creato: now, pdaUid: e.uid });
         ne++;
       }
+      /* il calendario del PdA è aggiornato dalla cancelleria: le udienze del fascicolo che non vi compaiono più
+         (rinviate, anticipate, già superate da un provvedimento successivo) vengono eliminate */
+      if (fid && fid === p.esiste && p.futuri.some(e => e.udienza)) {
+        const uids = new Set(p.evs.map(e => e.uid)), dateUd = new Set(p.evs.filter(e => e.udienza).map(e => e.data)), oggiS = oggi();
+        const vecchie = st.scadenze.filter(z => z.fascicoloId === fid && z.tipo === 'udienza' && (z.stato === 'aperta' || z.stato === 'superata') && z.data && !String(z.noteSvolta || '').trim()
+          && !(z.pdaUid && uids.has(z.pdaUid)) && (z.stato === 'superata' || !dateUd.has(z.data)) && (z.stato === 'superata' || z.data >= oggiS || !dateUd.has(z.data)));
+        if (vecchie.length) { const el = await eliminaUdienze(vecchie); tolte.scadenze.push(...el.scadenze); tolte.eventi.push(...el.eventi); nx += vecchie.length; }
+      }
     }
+    if (nx) { try { await db.doc('impostazioni/udienzeTolteDalPda').set({ quando: now, ...tolte }); } catch (e) {} }
     esito = 'ok';
-    if (nf || ne || nm) toast(`Dal calendario del PdA: ${[nf && `${nf} fascicol${nf === 1 ? 'o nuovo' : 'i nuovi'}`, ne && `${ne} ${ne === 1 ? 'voce nuova' : 'voci nuove'}`, nm && `${nm} ${nm === 1 ? 'data spostata' : 'date spostate'}`].filter(Boolean).join(', ')}`);
+    if (nf || ne || nm || nx) toast(`Dal calendario del PdA: ${[nf && `${nf} fascicol${nf === 1 ? 'o nuovo' : 'i nuovi'}`, ne && `${ne} ${ne === 1 ? 'voce nuova' : 'voci nuove'}`, nm && `${nm} ${nm === 1 ? 'data spostata' : 'date spostate'}`, nx && `${nx} ${nx === 1 ? 'udienza superata eliminata' : 'udienze superate eliminate'}`].filter(Boolean).join(', ')}`);
     else if (manuale) toast('Calendario del PdA già allineato: niente di nuovo');
   } catch (e) { esito = 'Non riuscito: ' + (e && e.message || 'errore'); if (manuale) toast(esito); }
   calSyncInCorso = false;
@@ -13968,6 +13977,13 @@ async function azioneCalPda(a, el) {
   if (a === 'cal-sync') {
     const url = (($('#cal-url') || {}).value || '').trim(); if (url !== st.calSync.url) await salvaCalSync({ url });
     el.disabled = true; await sincronizzaCalendarioPda(true); el.disabled = false; return;
+  }
+  if (a === 'cal-ripristina') {
+    try { const sn = await db.doc('impostazioni/udienzeTolteDalPda').get(), d = sn.exists ? sn.data() : null;
+      if (!d || !(d.scadenze || []).length) return toast('Nessuna udienza da ripristinare');
+      await ripristinaUdienze(d); await db.doc('impostazioni/udienzeTolteDalPda').delete();
+      return toast(`${d.scadenze.length} ${d.scadenze.length === 1 ? 'udienza ripristinata' : 'udienze ripristinate'}: per non farle eliminare di nuovo, togli la spunta all'aggiornamento automatico`);
+    } catch (e) { return toast(failMsg(e)); }
   }
   if (a === 'cal-leggi') return calCarica(($('#cal-testo') || {}).value || '');
   if (a === 'cal-file') {

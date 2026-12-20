@@ -6,17 +6,17 @@
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.11.23",
+    "versione": "0.11.24",
     "data": "2026-12-20",
-    "note": "Comunicazioni di cancelleria: quando un'udienza viene rinviata, differita, anticipata, fissata o confermata, l'udienza indicata prima nel fascicolo viene eliminata (si ripristina con «Scollega»).",
+    "note": "Calendario del PdA: l'aggiornamento elimina le udienze che il PdA non riporta più perché rinviate o già superate (con «Ripristina le udienze eliminate» per tornare indietro).",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "07b9990aaebef63499d294bf49e8573404514afe4a6eef4d5a9a97f9f1d33ad1"
+    "sha256": "ccc5b899b15dbae2e1e7f64de0fe8554a3d2190e36ec8999b7436bfcfc37c172"
   },
   "html": {
     "agenteMin": "0.11.8",
     "versione": "1.4.8",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "ee1d5719dd8622f5bfaba423910795be1048a25dd6c414a70a992e55a1b7c5d8"
+    "sha256": "3d3c320fbfbefd6e1721ff23dc9878d59838ddc98f7d720672a22cb870ac3014"
   },
   "apk": {
     "versionCode": 221,
