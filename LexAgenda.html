@@ -1699,7 +1699,7 @@ function analizza(m, fascicoli) {
     else if (/sentenza/i.test(testo) && /pubblicat|depositat/i.test(testo)) proposta = { tipo: 'pubblicazioneSentenza', data: dataMsg, nota: 'data della comunicazione: verifica la data di pubblicazione' };
     else if (/decreto\s+ingiuntivo/i.test(testo) && /notific/i.test(testo)) proposta = { tipo: 'notificaDI', data: dataMsg, nota: 'data della comunicazione: verifica la data di notifica' };
     else if (/trattazione\s+scritta|127[\s\-]?ter|note\s+scritte|sostituzione\s+dell.udienza/i.test(testo) && dataUdienza) proposta = { tipo: 'scadenza', data: dataUdienza, descrizione: 'Deposito note scritte (trattazione scritta)', nota: 'termine per le note scritte indicato nella comunicazione: verifica' };
-    else if (/udienz|rinvi|differit/i.test(testo) && dataUdienza) proposta = { tipo: 'udienza', data: dataUdienza, descrizione: /rinvi|differit/i.test(testo) ? 'Udienza di rinvio' : 'Udienza', nota: 'data indicata nella comunicazione' };
+    else if (/udienz|rinvi|differit/i.test(testo) && dataUdienza) proposta = { tipo: 'udienza', data: dataUdienza, descrizione: /rinvi|differit/i.test(testo) ? 'Udienza di rinvio' : 'Udienza', nota: 'data indicata nella comunicazione', fissa: /anticipat|differiment|differit|fissazion|fissat|conferm/i.test(testo) };
   } else if (!giudiziaria && !ricevutaPec && m.pec && /notific/i.test(m.oggetto || '') && /decreto\s+ingiuntivo/i.test(testo)) {
     proposta = { tipo: 'notificaDI', data: dataMsg, nota: 'notifica ricevuta via PEC: verifica la data di perfezionamento' };
   }
@@ -3920,6 +3920,7 @@ function formEvento(fid, preset) {
   if (preset.descrizione) $('#fe-descr').value = preset.descrizione;
   if (preset.nota) $('#fe-prev').insertAdjacentHTML('beforebegin', `<p class="notice" style="margin:0">${esc(preset.nota)}: controlla tipo e data prima di salvare.</p>`);
   if (preset.origine) $('#fe-prev').insertAdjacentHTML('beforebegin', `<p class="notice" style="margin:0">Dalla ${esc(preset.origine)}. Controlla tipo e data prima di salvare.</p>`);
+  if (preset.sostituisci) { const v = udienzePrecedenti(fid, preset.data, preset.sostituisci.fissa); if (v.length) $('#fe-prev').insertAdjacentHTML('beforebegin', `<p class="notice" style="margin:0">Salvando, ${v.length === 1 ? 'l\'udienza indicata prima (' + esc(fmt(v[0].data)) + ') viene eliminata' : 'le udienze indicate prima (' + v.map(z => esc(fmt(z.data))).join(', ') + ') vengono eliminate'}: la comunicazione la sostituisce.</p>`); }
   upd();
   $('#fe').addEventListener('submit', async e => {
     e.preventDefault();
@@ -3938,6 +3939,7 @@ function formEvento(fid, preset) {
       const items = genEv(tipo, { data, data2, descrizione }, f);
       const visti = new Set();
       await Promise.all(items.filter(i => { const k = chiaveScad({ fascicoloId: fid, tipo: i.tipo, data: i.data, titolo: i.titolo }); if (visti.has(k) || scadDoppia(fid, i.tipo, i.data, i.titolo)) return false; visti.add(k); return true; }).map(i => db.collection('scadenze').add({ fascicoloId: fid, eventoId: evRef.id, titolo: i.titolo, data: i.data, tipo: i.tipo, norma: i.norma || '', calcolo: i.calcolo || [], provvisoria: !!i.provvisoria, comparizione: !!i.comparizione, stato: 'aperta', creato: now })));
+      if (preset.sostituisci && tipo === 'udienza') { const v = udienzePrecedenti(fid, data, preset.sostituisci.fissa, evRef.id); if (v.length) await eliminaUdienze(v); }
       if (preset.onSaved) { try { await preset.onSaved(evRef.id); } catch (err2) {} }
       accodaAggiornamento(fid, `${t.label} — ${fmt(data)}${t.descr && descrizione ? ' — ' + descrizione : ''}`, items.map(i => `${fmt(i.data)} · ${i.titolo}`));
       chiudi(); toast(`${items.length} ${items.length === 1 ? 'voce creata' : 'voci create'} in agenda`); render();
@@ -12968,26 +12970,51 @@ async function unisciDoppioni() {
   } catch (e) { /* riprova al prossimo giro */ }
   puliziaInCorso = false;
 }
+/* Comunicazione di cancelleria che rinvia, differisce, anticipa, fissa o conferma un'udienza: l'udienza indicata prima
+   nello stesso fascicolo (ancora aperta, con un'altra data) va eliminata. Le udienze successive alla nuova data si tolgono
+   solo se la comunicazione fissa, conferma, anticipa o differisce l'udienza (un semplice rinvio non tocca quelle dopo). */
+function udienzePrecedenti(fid, data, fissa, escludiEvento) {
+  return st.scadenze.filter(z => z.fascicoloId === fid && z.tipo === 'udienza' && z.stato === 'aperta' && z.data && z.data !== data && (!escludiEvento || z.eventoId !== escludiEvento) && (z.data < data || fissa));
+}
+const copiaDoc = o => { const { id, ...d } = o; return { id, dati: JSON.parse(JSON.stringify(d)) }; };
+/* elimina le udienze e gli eventi «udienza» rimasti senza voci; restituisce le copie per poterle ripristinare («Scollega») */
+async function eliminaUdienze(lista) {
+  const via = new Set(lista.map(z => z.id)), scadenze = [], eventi = [];
+  for (const z of lista) { scadenze.push(copiaDoc(z)); await db.doc('scadenze/' + z.id).delete(); }
+  for (const eid of [...new Set(lista.map(z => z.eventoId).filter(Boolean))]) {
+    const ev = (st.eventi || []).find(e => e.id === eid); if (!ev || ev.tipo !== 'udienza') continue;
+    if (st.scadenze.some(z => z.eventoId === eid && !via.has(z.id))) continue;
+    eventi.push(copiaDoc(ev)); await db.doc('eventi/' + eid).delete();
+  }
+  return { scadenze, eventi };
+}
+async function ripristinaUdienze(el) {
+  if (!el) return;
+  for (const e of el.eventi || []) { try { await db.doc('eventi/' + e.id).set(e.dati); } catch (err) {} }
+  for (const z of el.scadenze || []) { try { await db.doc('scadenze/' + z.id).set(z.dati); } catch (err) {} }
+}
 const udienzeInCorso = new Set();
 async function udienzaAutomatica(x, fid) {
   const pr = x.a.proposta;
   if (!st.auto.aggiorna || !pr || pr.tipo !== 'udienza' || !pr.data || pr.data < oggi()) return null;
-  if (st.scadenze.some(z => z.fascicoloId === fid && z.tipo === 'udienza' && z.data === pr.data && z.stato !== 'superata')) return null;
+  if (st.scadenze.some(z => z.fascicoloId === fid && z.tipo === 'udienza' && z.data === pr.data && z.stato !== 'superata')) {
+    /* l'udienza è già in agenda (per esempio la conferma): si tolgono solo quelle indicate prima */
+    const vecchie = udienzePrecedenti(fid, pr.data, !!pr.fissa); if (!vecchie.length) return null;
+    return { evento: null, superate: [], eliminate: await eliminaUdienze(vecchie) };
+  }
   /* l'identificativo dipende da fascicolo e data, non dal messaggio: PEC ed email dello stesso provvedimento danno la stessa udienza */
   const chiaveUd = hashId(fid + '|udienza|' + pr.data).slice(1), evId = 'u' + chiaveUd;
   if (udienzeInCorso.has(evId)) return null;
   udienzeInCorso.add(evId);
   try { if ((await db.doc('eventi/' + evId).get()).exists || (await db.doc('scadenze/' + evId + 's0').get()).exists) return null; } catch (e) { udienzeInCorso.delete(evId); return null; }
-  const now = new Date().toISOString(), rinvio = /rinvi|differit/i.test(pr.descrizione || '');
-  const prima = rinvio ? st.scadenze.filter(z => z.fascicoloId === fid && z.tipo === 'udienza' && z.stato === 'aperta' && z.data < pr.data) : [];
-  const superate = prima.length === 1 ? [prima[0].id] : [];
+  const now = new Date().toISOString(), vecchie = udienzePrecedenti(fid, pr.data, !!pr.fissa);
   await db.doc('eventi/' + evId).set({ fascicoloId: fid, tipo: 'udienza', data: pr.data, descrizione: pr.descrizione || 'Udienza', auto: true,
     origine: { casella: x.m.casella, messageId: x.m.messageId || '', mittente: (x.m.mittente || '').slice(0, 200) }, creato: now });
   const voci = TIPI_EVENTO.udienza.gen({ data: pr.data, descrizione: pr.descrizione || 'Udienza' }, false);
   let n = 0;
   for (const i of voci) await db.doc('scadenze/' + evId + 's' + (n++)).set({ fascicoloId: fid, eventoId: evId, titolo: i.titolo, data: i.data, tipo: i.tipo, norma: i.norma || '', calcolo: ['dalla comunicazione di cancelleria del ' + fmt(isoLocale(new Date(x.m.data || Date.now())))], provvisoria: false, comparizione: false, stato: 'aperta', creato: now });
-  for (const id of superate) await db.doc('scadenze/' + id).update({ stato: 'superata', chiusaIl: now });
-  return { evento: evId, superate };
+  const eliminate = vecchie.length ? await eliminaUdienze(vecchie) : null;
+  return { evento: evId, superate: [], eliminate };
 }
 async function ricordaUidPda(uids) {
   const v = (uids || []).filter(Boolean); if (!v.length || !db) return;
@@ -13038,7 +13065,7 @@ async function autoProcessa() {
         origine: { casella: x.m.casella, messageId: x.m.messageId || '', mittente: (x.m.mittente || '').slice(0, 200) }, creato: new Date().toISOString() });
       const ud = await udienzaAutomatica(x, f.id);
       if (!creato) accodaAggiornamento(f.id, 'Nuova comunicazione dalla posta', [(x.m.oggetto || '(senza oggetto)').slice(0, 200), x.m.mittente ? 'da ' + String(x.m.mittente).slice(0, 120) : '', ud ? 'Udienza aggiornata in agenda' : ''].filter(Boolean));
-      await salvaTriage(x.id, x, { fascicoloId: f.id, stato: 'agganciata', auto: true, creato, eventoComunicazione: evId, ...(ud ? { eventoUdienza: ud.evento, udienzaSuperate: ud.superate } : {}) });
+      await salvaTriage(x.id, x, { fascicoloId: f.id, stato: 'agganciata', auto: true, creato, eventoComunicazione: evId, ...(ud ? { eventoUdienza: ud.evento, udienzaSuperate: ud.superate, ...(ud.eliminate ? { udienzaEliminate: ud.eliminate } : {}) } : {}) });
       if (ud) udAuto++;
       autoFatti.add(x.id);
       if (!creato) agg++;
@@ -13105,18 +13132,19 @@ async function azionePosta(a, el) {
     if (a === 'posta-ripristina') {
       if (x.t && x.t.auto) {
         if (x.t.eventoComunicazione) await db.doc('eventi/' + x.t.eventoComunicazione).delete();
+        if (x.t.udienzaEliminate) await ripristinaUdienze(x.t.udienzaEliminate);
         if (x.t.eventoUdienza) {
           await Promise.all(st.scadenze.filter(z => z.eventoId === x.t.eventoUdienza).map(z => db.doc('scadenze/' + z.id).delete()));
           await db.doc('eventi/' + x.t.eventoUdienza).delete();
           await Promise.all((x.t.udienzaSuperate || []).map(zid => { const z = st.scadenze.find(q => q.id === zid); return z ? db.doc('scadenze/' + zid).update({ stato: 'aperta', chiusaIl: null }) : null; }));
         }
-        await salvaTriage(id, x, { fascicoloId: null, stato: 'archiviata', auto: false, eventoUdienza: null, udienzaSuperate: [] });
+        await salvaTriage(id, x, { fascicoloId: null, stato: 'archiviata', auto: false, eventoUdienza: null, udienzaSuperate: [], udienzaEliminate: null });
         toast('Collegamento automatico annullato');
       } else { await db.doc('posta/' + id).delete(); toast('Messaggio di nuovo da gestire'); }
     }
     if (a === 'posta-evento') {
       const p = x.a.proposta;
-      formEvento(x.fid, { tipo: p.tipo, data: p.data, descrizione: p.descrizione, origine: `${x.m.casella === 'pec' ? 'PEC' : 'email'} del ${fmt(isoLocale(new Date(x.m.data)))}: «${(x.m.oggetto || '').slice(0, 90)}»`, rif: { casella: x.m.casella, messageId: x.m.messageId || '' }, onSaved: evId => salvaTriage(id, x, { fascicoloId: x.fid, stato: 'evento', eventoId: evId }) });
+      formEvento(x.fid, { tipo: p.tipo, data: p.data, descrizione: p.descrizione, ...(p.tipo === 'udienza' ? { sostituisci: { fissa: !!p.fissa } } : {}), origine: `${x.m.casella === 'pec' ? 'PEC' : 'email'} del ${fmt(isoLocale(new Date(x.m.data)))}: «${(x.m.oggetto || '').slice(0, 90)}»`, rif: { casella: x.m.casella, messageId: x.m.messageId || '' }, onSaved: evId => salvaTriage(id, x, { fascicoloId: x.fid, stato: 'evento', eventoId: evId }) });
     }
   } catch (err) { toast(failMsg(err)); }
 }
