@@ -1,22 +1,22 @@
 {
   "app": {
-    "versione": "1.4.6",
-    "data": "2026-12-19",
-    "note": "Nuovo widget per la schermata Home: «LexAgenda · Settimana» riepiloga scadenze, udienze e attività dei prossimi 7 giorni; toccando una voce si apre nell'app.",
+    "versione": "1.4.7",
+    "data": "2026-12-20",
+    "note": "LexPosta: si aprono anche i messaggi di Outlook (.msg), con allegati e messaggi inoltrati, anche quando arrivano come allegato di una mail.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.11.20",
-    "data": "2026-12-19",
-    "note": "Allineamento con l'app 1.4.6 (widget della settimana sul telefono).",
+    "versione": "0.11.21",
+    "data": "2026-12-20",
+    "note": "LexPosta: si aprono anche i messaggi di Outlook (.msg), anche con «Apri con» da Esplora file.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "2ebeeecb07bdc633d25389651ebdfdd11e3f7a8a2ad7485bc1f3c2b250c1cf53"
+    "sha256": "51fef8c2500b2ea6666ef9e9f2639f52fab7d5a023aabe79ff17314a05e113e0"
   },
   "html": {
     "agenteMin": "0.11.8",
-    "versione": "1.4.6",
+    "versione": "1.4.7",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "77eb0374640626326e184cf7c78660e59736439efb261e7a0b584c84a02dd3e6"
+    "sha256": "4c685ec73414b54bef2534e4e637a53e80d2f45264331a9688fe1cb7a1f48da9"
   },
   "apk": {
     "versionCode": 218,
