@@ -1,22 +1,22 @@
 {
   "app": {
-    "versione": "1.4.10",
+    "versione": "1.4.11",
     "data": "2026-12-21",
-    "note": "Email e PEC aggiornano i fascicoli anche dal telefono: in LexPosta «Condividi → Aggiorna LexAgenda» apre il messaggio nell'app, che trova il fascicolo dal numero di ruolo e propone udienza, rinvio, provvedimento o adempimento; le udienze superate si eliminano. Funziona anche incollando il messaggio in Comandi.",
+    "note": "Un riepilogo del fascicolo scritto come «Titolo: … Cliente: … Controparte: … R.G.: …» crea il fascicolo con i soli dati essenziali (cliente, controparte, ufficio, RG, giudice, rito, posizione); il resto va nelle note. Il fascicolo Pisacane salvato con tutto il testo nel nome si vede già corretto.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.11.26",
+    "versione": "0.11.27",
     "data": "2026-12-21",
-    "note": "Riceve dal telefono gli aggiornamenti dei fascicoli letti da email e PEC (udienze, rinvii, provvedimenti) ed elimina le udienze superate; in LexPosta per Android, «Aggiorna LexAgenda» nel menu Condividi.",
+    "note": "I fascicoli salvati con tutto il riepilogo nel nome del cliente vengono sistemati da soli: restano cliente, controparte, ufficio, RG, giudice, rito e posizione, il resto va nelle note. Lo stesso riepilogo, incollato nei comandi, crea il fascicolo corretto.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "847df103f5a301e073d32e38a37a4b6b3aa687c2760b1206a936374af97d338d"
+    "sha256": "6918cf1b81f11adeb996128c0f2142c4f0ff7727a1473467e3d7e48586794506"
   },
   "html": {
     "agenteMin": "0.11.8",
-    "versione": "1.4.10",
+    "versione": "1.4.11",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "4da603e885e6dac921305c19000b452e85aa3f2fe4c0e07a0f5df50fa35e4c3e"
+    "sha256": "247fac4d09a34ff6e844606373ee3b2c2a9cd1de6a35512fdc83cca3d48d6885"
   },
   "apk": {
     "versionCode": 232,
