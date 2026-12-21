@@ -3263,6 +3263,25 @@ function titoloFinestra(html) {
   const t = document.createElement('div'); t.innerHTML = html;
   const e = t.querySelector('h1,h2,h3') || t.querySelector('.eyebrow'); return e ? e.textContent.replace(/\s+/g, ' ').trim().slice(0, 90) : 'Finestra';
 }
+/* i fascicoli si scrivono con cliente e controparte in MAIUSCOLO (anche le parti assistite e le controparti) */
+const MAIUSC = s => typeof s === 'string' ? s.toLocaleUpperCase('it-IT') : s;
+function fascMaiuscolo(o) {
+  if (!o || typeof o !== 'object') return o;
+  const x = { ...o };
+  if ('cliente' in x) x.cliente = MAIUSC(x.cliente);
+  if ('controparte' in x) x.controparte = MAIUSC(x.controparte);
+  if (Array.isArray(x.parti)) x.parti = x.parti.map(p => p && (p.ruolo === 'assistito' || p.ruolo === 'controparte') ? { ...p, nome: MAIUSC(p.nome) } : p);
+  return x;
+}
+/* ogni scrittura nei fascicoli passa da qui: cliente e controparte sempre in maiuscolo */
+function dbConMaiuscole(d) {
+  const copia = (o, sopra) => new Proxy({}, { get: (_, k) => k in sopra ? sopra[k] : (typeof o[k] === 'function' ? o[k].bind(o) : o[k]), has: (_, k) => k in sopra || k in o });
+  const docF = ref => copia(ref, { set: (o, ...r) => ref.set(fascMaiuscolo(o), ...r), update: (o, ...r) => ref.update(fascMaiuscolo(o), ...r) });
+  return copia(d, {
+    doc: (p, ...r) => { const ref = d.doc(p, ...r); return /^fascicoli\/[^/]+$/.test(String(p)) ? docF(ref) : ref; },
+    collection: (p, ...r) => { const c = d.collection(p, ...r); if (p !== 'fascicoli') return c; return copia(c, { add: (o, ...r2) => c.add(fascMaiuscolo(o), ...r2), doc: (...a) => docF(c.doc(...a)) }); }
+  });
+}
 /* ---------- riepilogo di un fascicolo scritto come «Etichetta: valore» (Titolo:, Cliente:, Controparte:, Giudice:, R.G.: …) ----------
    Da qui si prendono solo i dati essenziali del fascicolo (cliente e controparte per nome, ufficio, RG, giudice, rito, posizione);
    tutto il resto (codici fiscali, indirizzi, difensori, valore, procedimenti collegati, cartella…) va nelle note.
@@ -11207,7 +11226,7 @@ document.addEventListener('change', e => { const k = e.target && e.target.datase
 applicaAspetto();
 
 /* ---------- aggiornamenti: avviso di nuova versione (nessuna installazione automatica) ---------- */
-const VERSIONE_APP = '1.4.12';
+const VERSIONE_APP = '1.4.13';
 const URL_AGGIORNAMENTI = 'https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/versione.json';
 st.agg = { dati: null, agente: '', stato: '', nascosti: [] };
 /* «Più tardi» vale solo fino alla chiusura del programma: alla riapertura l'avviso ricompare */
@@ -13461,14 +13480,24 @@ async function testoNoteTel(crea) {
 /* fascicoli salvati con tutto il riepilogo («Titolo: … Cliente: … R.G.: …») nel nome del cliente: si tengono i dati essenziali e nelle note va una sintesi; le note lunghe a elenco «Etichetta: valore» si riducono alla sintesi */
 const RIP_FATTI = new Set();
 async function riparaRiepiloghi() {
+  let maiusc = 0;
   for (const f of st.fascicoli || []) {
     if (RIP_FATTI.has(f.id)) continue; RIP_FATTI.add(f.id);
-    const r = LXRIEPILOGO.ripara(f);
-    if (!r) { const n = f.note && LXRIEPILOGO.sintesiNote(f.note); if (n) { try { await db.doc('fascicoli/' + f.id).update({ note: n }); toast('Note del fascicolo ' + (f.cliente || '') + ' ridotte alla sintesi'); } catch (e) { RIP_FATTI.delete(f.id); } } continue; }
-    const parti = (Array.isArray(f.parti) ? f.parti : []).filter(p => !((p.ruolo === 'assistito' && p.nome === f.cliente) || (p.ruolo === 'controparte' && p.nome === f.controparte)));
-    parti.unshift(...[{ ruolo: 'assistito', genere: generePer(r.cliente), nome: r.cliente, cf: '' }].concat(r.controparte ? [{ ruolo: 'controparte', genere: generePer(r.controparte), nome: r.controparte, cf: '' }] : []));
-    try { await db.doc('fascicoli/' + f.id).update({ ...r, parti, autorita: autoritaDa(r.ufficio) || f.autorita || 'altro' }); toast('Fascicolo sistemato: ' + r.cliente + (r.controparte ? ' c. ' + r.controparte : '') + ' (gli altri dati sono nelle note)'); } catch (e) { RIP_FATTI.delete(f.id); }
+    const r = LXRIEPILOGO.ripara(f), patch = {};
+    if (r) {
+      const parti = (Array.isArray(f.parti) ? f.parti : []).filter(p => !((p.ruolo === 'assistito' && p.nome === f.cliente) || (p.ruolo === 'controparte' && p.nome === f.controparte)));
+      parti.unshift(...[{ ruolo: 'assistito', genere: generePer(r.cliente), nome: r.cliente, cf: '' }].concat(r.controparte ? [{ ruolo: 'controparte', genere: generePer(r.controparte), nome: r.controparte, cf: '' }] : []));
+      Object.assign(patch, r, { parti, autorita: autoritaDa(r.ufficio) || f.autorita || 'altro' });
+    } else {
+      const n = f.note && LXRIEPILOGO.sintesiNote(f.note); if (n) patch.note = n;
+      const m = fascMaiuscolo({ cliente: f.cliente || '', controparte: f.controparte || '', parti: Array.isArray(f.parti) ? f.parti : [] });
+      if (m.cliente !== (f.cliente || '') || m.controparte !== (f.controparte || '') || JSON.stringify(m.parti) !== JSON.stringify(f.parti || [])) { Object.assign(patch, Array.isArray(f.parti) ? m : { cliente: m.cliente, controparte: m.controparte }); maiusc++; }
+    }
+    if (!Object.keys(patch).length) continue;
+    try { await db.doc('fascicoli/' + f.id).update(patch); if (r) toast('Fascicolo sistemato: ' + MAIUSC(r.cliente) + (r.controparte ? ' c. ' + MAIUSC(r.controparte) : '') + ' (gli altri dati sono nelle note)'); else if (patch.note) toast('Note del fascicolo ' + MAIUSC(f.cliente || '') + ' ridotte alla sintesi'); }
+    catch (e) { RIP_FATTI.delete(f.id); }
   }
+  if (maiusc) toast(maiusc === 1 ? '1 fascicolo riportato in maiuscolo' : maiusc + ' fascicoli riportati in maiuscolo');
 }
 async function importaNoteTel(testo, opz = {}) {
   const esterno = !!opz.esterno, daDove = esterno ? (opz.origine || 'da Claude') : 'dal telefono';
@@ -14521,6 +14550,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal
 (async function start() {
   if (!window.claude || !window.claude.use) { st.err = 'Apri LexAgenda da claude.ai per accedere al registro dello studio.'; return render(); }
   db = await window.claude.use('db');
+  if (db) db = dbConMaiuscole(db);
   if (!db) { st.err = 'Il registro non è raggiungibile da questa vista. Accedi a claude.ai e riapri la pagina.'; return render(); }
   const user = await window.claude.use('user');
   if (user && user.can) { try { const c = await user.can('data.write'); if (c === false) canWrite = false; } catch (e) {} }

@@ -1,22 +1,22 @@
 {
   "app": {
-    "versione": "1.4.12",
+    "versione": "1.4.13",
     "data": "2026-12-21",
-    "note": "Note dei fascicoli in sintesi (solo valore, procedimento collegato, difensori, note brevi e cartella; niente codici fiscali e indirizzi), anche per quelle già importate. Nuovo contatto: «Scegli dalla rubrica del telefono» (nome, PEC, email e cellulare) oppure «Dai contatti dei fascicoli».",
+    "note": "Cliente e controparte dei fascicoli sempre in MAIUSCOLO: i nuovi si salvano così e quelli già inseriti si vedono già convertiti.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.11.28",
+    "versione": "0.11.29",
     "data": "2026-12-21",
-    "note": "Le note lunghe importate dai riepiloghi vengono ridotte alla sintesi essenziale (le note scritte a mano non si toccano). Nuovo contatto: «Scegli dalla rubrica» con ricerca tra i contatti di tutti i fascicoli.",
+    "note": "Cliente e controparte dei fascicoli sempre in MAIUSCOLO, comunque vengano inseriti (modulo, PEC, telefono, chat, PdA); al primo avvio i fascicoli già inseriti vengono convertiti.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "b98d8cc17540983c3796f262abd695430aff4b5cfcadeab8986e9f688756a69e"
+    "sha256": "37099a9fd0c7ebf97c58d69d9da4824155544d34345916f4e3026e83c6964550"
   },
   "html": {
     "agenteMin": "0.11.8",
-    "versione": "1.4.12",
+    "versione": "1.4.13",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "d9b31a155af2986ce7b6ea42910fbd84c52289f0292e90a3544acc28b9b72c6d"
+    "sha256": "4b9ed273a6f3259acaaf2b747fc3a8e0e7743de31e91da9af19f901bc132d0c3"
   },
   "apk": {
     "versionCode": 238,
