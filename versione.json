@@ -1,22 +1,22 @@
 {
   "app": {
-    "versione": "1.4.9",
+    "versione": "1.4.10",
     "data": "2026-12-21",
-    "note": "Claude affiancato: il tasto in alto e «Chiedi a Claude» nel fascicolo aprono l'app di Claude in schermo diviso, con i dati del fascicolo già nel messaggio.",
+    "note": "Email e PEC aggiornano i fascicoli anche dal telefono: in LexPosta «Condividi → Aggiorna LexAgenda» apre il messaggio nell'app, che trova il fascicolo dal numero di ruolo e propone udienza, rinvio, provvedimento o adempimento; le udienze superate si eliminano. Funziona anche incollando il messaggio in Comandi.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.11.25",
+    "versione": "0.11.26",
     "data": "2026-12-21",
-    "note": "Claude affiancato: il tasto «Claude» (in alto e nella barra del fascicolo) apre l'app di Claude, o claude.ai in una finestra a destra, e copia i dati del fascicolo da incollare nella chat.",
+    "note": "Riceve dal telefono gli aggiornamenti dei fascicoli letti da email e PEC (udienze, rinvii, provvedimenti) ed elimina le udienze superate; in LexPosta per Android, «Aggiorna LexAgenda» nel menu Condividi.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "06d6e02c9bb0385b8585cc418afcf2138f45766172f4b9e1005a23f3201b54f4"
+    "sha256": "847df103f5a301e073d32e38a37a4b6b3aa687c2760b1206a936374af97d338d"
   },
   "html": {
     "agenteMin": "0.11.8",
-    "versione": "1.4.9",
+    "versione": "1.4.10",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "a92d81e3da42f6a597cc66c12b430f9f4b9281c41ec099a3edff39ab1a484e4f"
+    "sha256": "4da603e885e6dac921305c19000b452e85aa3f2fe4c0e07a0f5df50fa35e4c3e"
   },
   "apk": {
     "versionCode": 229,
