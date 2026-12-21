@@ -1160,6 +1160,7 @@ input[type=url] { background: var(--surface); border: 1px solid var(--line); bor
       <button id="n-impostazioni" data-v="impostazioni">Impostazioni</button>
     </nav>
     <div class="tools">
+      <button class="btn cmd-btn" data-a="claude" title="Apri Claude accanto a LexAgenda: incolla nella chat il contesto copiato (Ctrl+V)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="2.2"/></svg><span>Claude</span></button>
       <button class="btn cmd-btn" data-a="comando" title="Comandi scritti o vocali: crea fascicoli, adempimenti, scadenze, mediazioni"><svg class="ico-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg> Comandi</button>
       <select id="f-avv" aria-label="Filtra per avvocato"><option value="">Tutti gli avvocati</option></select>
     </div>
@@ -2334,7 +2335,7 @@ function rigaEventoF(e) {
 }
 const sezFissa = (titolo, n, corpo) => `<section class="sez"><div class="sh"><span>${esc(titolo)}</span><span class="n">${esc(n)}</span></div><div class="cor">${corpo}</div></section>`;
 const testaGriglia = c2 => `<div class="g t"><span>Data</span><span>${c2}</span><span></span></div>`;
-const ICONE_FZ = {doc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 10h18"/></svg>', evento: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4M3 9h18"/><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M12 13v5M9.5 15.5h5"/></svg>', adem: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l2 2 4-4"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg>', termini: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>', pct: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V10M19 21V10M9 21v-7M15 21v-7M2 10l10-6 10 6"/></svg>', pec: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>', paga: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>', dep: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>', comp: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 19h2M12 19h4"/></svg>', pf: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg>'};
+const ICONE_FZ = {claude: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="2.2"/></svg>', doc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 10h18"/></svg>', evento: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4M3 9h18"/><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M12 13v5M9.5 15.5h5"/></svg>', adem: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l2 2 4-4"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg>', termini: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>', pct: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V10M19 21V10M9 21v-7M15 21v-7M2 10l10-6 10 6"/></svg>', pec: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>', paga: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>', dep: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>', comp: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 19h2M12 19h4"/></svg>', pf: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg>'};
 /* barra dei comandi del fascicolo: le azioni più usate, sempre in alto */
 function barraFascicolo(f) {
   const pda = pdaCorrente(), b = (a, k, l, t, x = '') => `<button class="tb" data-a="${a}" data-id="${f.id}" title="${esc(t)}" ${x}>${ICONE_FZ[k]}<span>${l}</span></button>`;
@@ -2343,6 +2344,7 @@ function barraFascicolo(f) {
     ${canWrite ? `<div class="tg-gr">${b('evento', 'evento', 'Evento', 'Registra un evento: genera udienze e termini', 'data-w')}${b('adempimento', 'adem', 'Adempimento', 'Aggiungi un adempimento da fare', 'data-w')}</div>` : ''}
     <div class="tg-gr">${b('fw-termini', 'termini', 'Termini', 'Calcola i termini per questo fascicolo')}${pct}${f.pseudo ? '' : b('fc-deposito', 'dep', 'Deposito', 'Prepara il deposito e apri il programma per depositare')}${b('fw-doc', 'doc', 'Documenti', 'Documenti del fascicolo e apertura della cartella collegata')}</div>
     <div class="tg-gr">${f.pseudo ? '' : b('fw-pec', 'pec', 'PEC', 'Scrivi una PEC per questo fascicolo')}${f.pseudo ? '' : b('fc-pagopa', 'paga', 'Pagamento', 'Pagamento pagoPA: contributo unificato e diritti')}</div>
+    <div class="tg-gr">${b('claude', 'claude', 'Claude', 'Apri Claude accanto, con i dati di questo fascicolo da incollare nella chat')}</div>
     <div class="tg-gr">${b('fw-compenso', 'comp', 'Compenso', 'Calcola il compenso con i parametri forensi')}${canWrite ? b('fc-proforma', 'pf', 'Pro-forma', 'Inserisci una pro-forma o una fattura', 'data-w') : ''}</div>
   </nav>`;
 }
@@ -3585,6 +3587,28 @@ async function collegaChatClaude() {
   if (!desktopPosta()) return toast('Serve LexAgenda Posta per Windows su questo computer.');
   try { const r = await mcp.callTool(SRV, 'lexagenda_installa_estensione_chat', {}); toast((r && r.payload && r.payload.messaggio) || 'Si apre Claude: conferma l\'installazione dell\'estensione «LexAgenda per le chat».'); }
   catch (e) { toast('Non riuscito: ' + (e.message || e)); }
+}
+/* Claude affiancato: copia il contesto (fascicolo e prossime voci) e apre Claude accanto a LexAgenda */
+function contestoClaude(f) {
+  const r = ['Sto lavorando in LexAgenda, l\'agenda legale del mio studio.'];
+  if (f) {
+    const prossime = st.scadenze.filter(z => z.fascicoloId === f.id && z.stato === 'aperta' && z.data >= oggi()).sort((a, b) => (a.data + (a.ora || '')).localeCompare(b.data + (b.ora || ''))).slice(0, 8);
+    r.push(`Fascicolo: ${f.cliente || ''}${f.controparte ? ' c. ' + f.controparte : ''}${f.ufficio ? ' — ' + f.ufficio : ''}${f.rg ? ', RG ' + f.rg : ''}${f.giudice ? ', giudice ' + f.giudice : ''}${f.rito ? ', rito ' + f.rito : ''} (id LexAgenda: ${f.id}).`);
+    if (prossime.length) r.push('Prossime voci:\n' + prossime.map(z => `- ${fmt(z.data)}${z.ora ? ' ore ' + z.ora : ''}: ${z.titolo}`).join('\n'));
+  }
+  r.push(`Se ti chiedo di caricare fascicoli o adempimenti: con l'estensione «LexAgenda per le chat» usa lexagenda_aggiungi${f ? ` (fascicolo: "${f.id}")` : ''}; altrimenti preparami una scheda LEXAGENDA da incollare nei Comandi.`);
+  return r.join('\n\n') + '\n\n';
+}
+async function apriClaude(f) {
+  const t = contestoClaude(f); let copiato = false;
+  try { await navigator.clipboard.writeText(t); copiato = true; } catch (e) {}
+  const scr = window.screen || {}, pos = { x: Math.round(scr.availLeft || 0), y: Math.round(scr.availTop || 0), larghezza: Math.round(scr.availWidth || 1600), altezza: Math.round(scr.availHeight || 900) };
+  let modo = '';
+  if (desktopPosta()) { try { const r = await mcp.callTool(SRV, 'apri_claude', pos); modo = (r && r.payload && r.payload.modo) || ''; } catch (e) {} }
+  if (!modo) { const w = Math.max(420, Math.round(pos.larghezza * 0.42)); const x = window.open('https://claude.ai/new', 'claude-lexagenda', `popup,width=${w},height=${pos.altezza},left=${pos.x + pos.larghezza - w},top=${pos.y}`); modo = x ? 'finestra' : ''; if (!x) toast('Il browser ha bloccato la finestra: apri claude.ai a mano'); }
+  const inc = copiato ? (f ? 'I dati del fascicolo sono copiati: incollali nella chat (Ctrl+V).' : 'Un promemoria per Claude è copiato: incollalo nella chat (Ctrl+V).') : '';
+  if (modo === 'app') toast('Si apre l\'app di Claude. ' + inc + ' Per affiancare le finestre: Windows + freccia destra/sinistra.');
+  else if (modo) toast('Claude si apre accanto. ' + inc);
 }
 function formComando(testo0) {
   modal(`<form id="fc" class="stack">
@@ -11082,7 +11106,7 @@ document.addEventListener('change', e => { const k = e.target && e.target.datase
 applicaAspetto();
 
 /* ---------- aggiornamenti: avviso di nuova versione (nessuna installazione automatica) ---------- */
-const VERSIONE_APP = '1.4.8';
+const VERSIONE_APP = '1.4.9';
 const URL_AGGIORNAMENTI = 'https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/versione.json';
 st.agg = { dati: null, agente: '', stato: '', nascosti: [] };
 /* «Più tardi» vale solo fino alla chiusura del programma: alla riapertura l'avviso ricompare */
@@ -14281,6 +14305,7 @@ document.addEventListener('click', async e => {
   }
   if (a.startsWith('sf-')) return azioneSpese(a, el);
   if (a.startsWith('fc-')) return azioneComunica(a, el);
+  if (a === 'claude') return apriClaude(el.dataset.id ? fasc(el.dataset.id) : null);
   if (a === 'comando') return formComando();
   if (a === 'all-apri') { const x = st.scadenze.find(z => z.id === el.dataset.id) || st.eventi.find(z => z.id === el.dataset.id); return x && apriAllegati(x); }
   if (/^(zip|doc|cartella|mobile|copie)-/.test(a)) return azioneArchivio(a, el);

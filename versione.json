@@ -1,22 +1,22 @@
 {
   "app": {
-    "versione": "1.4.8",
-    "data": "2026-12-20",
-    "note": "Adempimenti: ora compaiono anche quelli abbinati a un fascicolo (anche se creati dai Comandi). Scheda LexAgenda: fascicoli e adempimenti preparati in una chat con Claude si caricano tutti insieme, incollandoli nei Comandi o condividendo il testo con LexAgenda.",
+    "versione": "1.4.9",
+    "data": "2026-12-21",
+    "note": "Claude affiancato: il tasto in alto e «Chiedi a Claude» nel fascicolo aprono l'app di Claude in schermo diviso, con i dati del fascicolo già nel messaggio.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.11.24",
-    "data": "2026-12-20",
-    "note": "Calendario del PdA: l'aggiornamento elimina le udienze che il PdA non riporta più perché rinviate o già superate (con «Ripristina le udienze eliminate» per tornare indietro).",
+    "versione": "0.11.25",
+    "data": "2026-12-21",
+    "note": "Claude affiancato: il tasto «Claude» (in alto e nella barra del fascicolo) apre l'app di Claude, o claude.ai in una finestra a destra, e copia i dati del fascicolo da incollare nella chat.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "3c4341ba3eca15513d1379ae8e8b78205aa701c47374f84124ea2561f1801441"
+    "sha256": "6b202f447cfd4d714a24178a5ba6fee4258f91b8062abcfb777164df9b5c779e"
   },
   "html": {
     "agenteMin": "0.11.8",
-    "versione": "1.4.8",
+    "versione": "1.4.9",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "3d3c320fbfbefd6e1721ff23dc9878d59838ddc98f7d720672a22cb870ac3014"
+    "sha256": "a92d81e3da42f6a597cc66c12b430f9f4b9281c41ec099a3edff39ab1a484e4f"
   },
   "apk": {
     "versionCode": 226,
