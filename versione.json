@@ -1,22 +1,22 @@
 {
   "app": {
-    "versione": "1.4.11",
+    "versione": "1.4.12",
     "data": "2026-12-21",
-    "note": "Un riepilogo del fascicolo scritto come «Titolo: … Cliente: … Controparte: … R.G.: …» crea il fascicolo con i soli dati essenziali (cliente, controparte, ufficio, RG, giudice, rito, posizione); il resto va nelle note. Il fascicolo Pisacane salvato con tutto il testo nel nome si vede già corretto.",
+    "note": "Note dei fascicoli in sintesi (solo valore, procedimento collegato, difensori, note brevi e cartella; niente codici fiscali e indirizzi), anche per quelle già importate. Nuovo contatto: «Scegli dalla rubrica del telefono» (nome, PEC, email e cellulare) oppure «Dai contatti dei fascicoli».",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.11.27",
+    "versione": "0.11.28",
     "data": "2026-12-21",
-    "note": "I fascicoli salvati con tutto il riepilogo nel nome del cliente vengono sistemati da soli: restano cliente, controparte, ufficio, RG, giudice, rito e posizione, il resto va nelle note. Lo stesso riepilogo, incollato nei comandi, crea il fascicolo corretto.",
+    "note": "Le note lunghe importate dai riepiloghi vengono ridotte alla sintesi essenziale (le note scritte a mano non si toccano). Nuovo contatto: «Scegli dalla rubrica» con ricerca tra i contatti di tutti i fascicoli.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "6918cf1b81f11adeb996128c0f2142c4f0ff7727a1473467e3d7e48586794506"
+    "sha256": "b98d8cc17540983c3796f262abd695430aff4b5cfcadeab8986e9f688756a69e"
   },
   "html": {
     "agenteMin": "0.11.8",
-    "versione": "1.4.11",
+    "versione": "1.4.12",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "247fac4d09a34ff6e844606373ee3b2c2a9cd1de6a35512fdc83cca3d48d6885"
+    "sha256": "d9b31a155af2986ce7b6ea42910fbd84c52289f0292e90a3544acc28b9b72c6d"
   },
   "apk": {
     "versionCode": 235,

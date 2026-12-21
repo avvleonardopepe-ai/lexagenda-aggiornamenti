@@ -2443,6 +2443,8 @@ function formContatto(f, i) {
   const rub = {}; st.fascicoli.forEach(z => (z.contatti || []).forEach(c => { const k = (c.nome || '').trim(); if (k && !rub[k]) rub[k] = c; }));
   modal(`<form id="fct" class="stack" novalidate>
     <div><div class="eyebrow">${esc(oggettoFasc(f))}</div><h2>${i >= 0 ? 'Modifica contatto' : 'Nuovo contatto'}</h2></div>
+    <div style="display:grid;gap:6px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn ghost" id="fct-rubb"${Object.keys(rub).length ? '' : ' disabled title="Nessun contatto negli altri fascicoli"'}>Scegli dalla rubrica</button><span class="muted" style="font-size:12.5px">${Object.keys(rub).length} contatti nei fascicoli</span></div>
+      <div id="fct-rubl" hidden style="border:1px solid var(--line);border-radius:10px;padding:8px;display:grid;gap:6px"><input type="search" id="fct-rubq" placeholder="Cerca per nome, PEC, email o numero"><div id="fct-rubv" style="max-height:240px;overflow:auto;display:grid;gap:2px"></div></div></div>
     <div class="grid2"><label class="f"><span>Ruolo</span><select id="fct-r">${RUOLI_CONTATTO.map(r => `<option value="${r[0]}" ${r[0] === x.ruolo ? 'selected' : ''}>${r[1]}</option>`).join('')}</select></label>
       <label class="f"><span>Nome</span><input type="text" id="fct-n" maxlength="160" list="fct-rub" value="${esc(x.nome || '')}" placeholder="es. Ing. Mario Rossi"><datalist id="fct-rub">${Object.keys(rub).sort().map(k => `<option value="${esc(k)}">`).join('')}</datalist></label></div>
     <div class="grid2"><label class="f"><span>PEC</span><input type="email" id="fct-p" maxlength="200" class="mono" value="${esc(x.pec || '')}" placeholder="nome@pec.it"></label>
@@ -2451,6 +2453,14 @@ function formContatto(f, i) {
     <p id="fct-err" class="notice" style="margin:0;background:var(--accent-soft)" hidden></p>
     <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap">${i >= 0 ? '<button type="button" class="btn ghost danger" id="fct-del">Elimina</button>' : '<span></span>'}<span style="display:flex;gap:8px"><button type="button" class="btn ghost" data-a="chiudi">Annulla</button><button class="btn primary" type="submit">Salva</button></span></div>
   </form>`);
+  /* rubrica: elenco dei contatti dei fascicoli, con ricerca; un clic compila il modulo */
+  const rubVoci = Object.values(rub).sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'it'));
+  const rubMostra = () => { const q = $('#fct-rubq').value.trim().toLowerCase(); const l2 = rubVoci.filter(c => !q || [c.nome, c.pec, c.email, c.tel].some(z => String(z || '').toLowerCase().includes(q))).slice(0, 150);
+    $('#fct-rubv').innerHTML = l2.length ? l2.map((c, j) => `<button type="button" class="linkish" data-rub="${esc(c.nome)}" style="text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)"><b>${esc(c.nome)}</b> <span class="muted" style="font-size:12.5px">${esc([(RUOLI_CONTATTO.find(r => r[0] === c.ruolo) || [, ''])[1], c.pec || c.email || '', c.tel || ''].filter(Boolean).join(' · '))}</span></button>`).join('') : '<span class="muted">Nessun contatto trovato.</span>'; };
+  $('#fct-rubb').addEventListener('click', () => { const p = $('#fct-rubl'); p.hidden = !p.hidden; if (!p.hidden) { rubMostra(); $('#fct-rubq').focus(); } });
+  $('#fct-rubq').addEventListener('input', rubMostra);
+  $('#fct-rubv').addEventListener('click', e => { const b = e.target.closest('[data-rub]'); if (!b) return; const c = rub[b.dataset.rub]; if (!c) return;
+    $('#fct-n').value = c.nome; $('#fct-p').value = c.pec || ''; $('#fct-e').value = c.email || ''; $('#fct-t').value = c.tel || ''; if (c.ruolo && !(i >= 0)) $('#fct-r').value = c.ruolo; $('#fct-rubl').hidden = true; });
   $('#fct-n').addEventListener('change', () => { const c = rub[$('#fct-n').value.trim()]; if (!c) return; [['p', 'pec'], ['e', 'email'], ['t', 'tel']].forEach(([k, n]) => { const el = $('#fct-' + k); if (!el.value && c[n]) el.value = c[n]; }); if (c.ruolo && !(i >= 0)) $('#fct-r').value = c.ruolo; });
   const salva = async nuova => { try { await db.doc('fascicoli/' + f.id).update({ contatti: nuova }); chiudi(); toast('Contatti aggiornati'); } catch (err) { toast(failMsg(err)); } };
   if (i >= 0) $('#fct-del').addEventListener('click', () => { l.splice(i, 1); salva(l); });
@@ -3269,6 +3279,35 @@ const LXRIEPILOGO = (() => {
   /* «Condominio Palazzo Pisacane – C.F. 940… – Via …» -> «Condominio Palazzo Pisacane» */
   const nome = s => pul(String(s || '').split(/\s+[–—-]\s+|\s*[,;(]\s*|\s+(?=(?:C\.?\s?F\.?|P\.?\s?IVA|cod(?:ice)?\.?\s+fisc|nat[oa]\s|residente|con\s+sede|in\s+persona|amm(?:\.re|inistratore))\b)/i)[0]);
   const giudice = s => pul(s).replace(/\bdott\.?\s*ssa\b\.?/i, 'Dott.ssa').replace(/\bdott\b(?!\.?ssa)\.?/i, 'Dott.').replace(/\s*[–—-]\s.*$/, '');
+  /* le note sono una sintesi: solo valore, procedimento collegato, difensori della controparte (nomi), note brevi e cartella */
+  const MINUSCOLE = new Set('il lo la i gli le un una del dello della dei degli delle di da dal dalla in nel nella con su per tra fra al allo alla ai agli alle e ed o a n n. nr nr. emesso emessa notificato notificata depositato depositata deposito accettato accettata sospeso sospesa chiesto chiesta revoca udienza prima decreto costituzione provvisoria opposizione esecutività esecutivita'.split(' '));
+  const minuscole = s => { const w = s.split(' '), alfa = w.filter(x => /[a-zà-ÿ]/i.test(x)), cap = alfa.filter(x => /^[(«"']?[A-ZÀ-Ý]/.test(x)).length; if (cap < alfa.length * 0.6) return s;
+    return w.map((x, k) => { const core = x.replace(/^[(«"']+|[)»"',;:.]+$/g, ''), prima = k ? w[k - 1] : ''; if (!k || !MINUSCOLE.has(core.toLowerCase()) || !/^[A-ZÀ-Ý][a-zà-ÿ]*\.?$/.test(core)) return x; if (/\.$/.test(prima) && prima.replace(/[^A-Za-z]/g, '').length > 3) return x; return x.replace(core, core.toLowerCase()); }).join(' '); };
+  const breve = (s, n) => { s = pul(s); if (s.length <= n) return s; const t = s.slice(0, n); const k = Math.max(t.lastIndexOf('. '), t.lastIndexOf('; ')); return (k > n * 0.5 ? t.slice(0, k + 1) : t.replace(/\s+\S*$/, '') + '…'); };
+  function compatta(v, altroRg) {
+    const r = [];
+    if (v.valore) r.push('Valore ' + pul(v.valore).replace(/^valore\s*/i, ''));
+    if (v.collegato) { let c = minuscole(pul(v.collegato).replace(/(?:\s*[–—-]\s*){2,}/g, ' – ')).replace(/\s+[–—-]\s+(?=(?:emess|notific|del\b|depositat))/gi, ', '); if (altroRg && !c.includes(altroRg)) c = c.replace(/(\d{1,7}\/\d{4})/, `$1 (RG ${altroRg})`); r.push('Collegato: ' + breve(c, 140)); }
+    else if (altroRg) r.push('Altro RG: ' + altroRg);
+    if (v.difensori) { const av = (v.difensori.match(/\bAvv(?:\.|ocat[oa])\s*[A-ZÀ-Ý][\wÀ-ÿ'’]+(?:\s+[A-ZÀ-Ý][\wÀ-ÿ'’]+){0,2}/g) || []).map(x => x.replace(/^Avvocat[oa]\s*/i, 'Avv. ').replace(/^Avv\.\s*/, 'Avv. ')); r.push('Difensori controparte: ' + (av.length ? [...new Set(av)].join(', ') : breve(v.difensori, 80))); }
+    if (v.note) r.push('Note: ' + breve(minuscole(v.note), 160));
+    if (v.cartella) r.push('Cartella: ' + breve(v.cartella, 120));
+    return r.join('\n');
+  }
+  /* note già salvate come elenco «Etichetta: valore» (versione precedente): si riducono alla sintesi */
+  function sintesiNote(note) {
+    /* solo le note scritte dalla versione precedente (parti per esteso con codice fiscale o indirizzo): le note dell'utente non si toccano */
+    if (!/^(?:Cliente|Controparte): .*(?:C\.F\.|\bVia\b|C\.da|\s[–—-]\s)/m.test(String(note || ''))) return null;
+    const righe = String(note || '').split('\n'), v = {}, altre = []; let n = 0, altroRg = '';
+    for (const rr of righe) {
+      const m = /^\s*([A-Za-zÀ-ÿ. ]{2,30}?)\s*:\s*(.*)$/.exec(rr); const k = m && chiave(m[1]);
+      if (m && /^altro rg( indicato)?$/i.test(m[1].trim())) { altroRg = pul(m[2]); n++; continue; }
+      if (k) { if (!(k in v)) v[k] = pul(m[2]); n++; } else if (rr.trim()) altre.push(rr);
+    }
+    if (n < 3) return null;
+    const out = altre.concat(compatta(v, altroRg) || []).join('\n').trim();
+    return out && out !== String(note).trim() ? out : null;
+  }
   function leggi(testo) {
     const t = String(testo || '').replace(/\r/g, ''); if (t.length > 20000) return null;
     const hit = []; let m; RX.lastIndex = 0;
@@ -3289,17 +3328,10 @@ const LXRIEPILOGO = (() => {
       : /cautelar|urgenz|700/.test(tr) ? 'Cautelare' : /famiglia|separazion|divorzi|minori/.test(tr) ? 'Famiglia' : /semplificat|702/.test(tr) ? 'Semplificato di cognizione' : /ordinari/.test(tr) ? 'Ordinario di cognizione' : '';
     const ud = /(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})(?:[^\d]{0,12}?(\d{1,2})[:.](\d{2}))?/.exec(v.udienza || '');
     const udienza = ud ? { data: `${ud[3]}-${ud[2].padStart(2, '0')}-${ud[1].padStart(2, '0')}`, ora: ud[4] ? ud[4].padStart(2, '0') + ':' + ud[5] : '' } : null;
-    /* nelle note: le parti per esteso (se c'è altro oltre al nome) e tutte le altre voci */
-    const note = [];
-    for (const h of ordine) {
-      const val = v[h.k]; if (!val) continue;
-      if (h.k === 'cliente' && val === cliente) continue; if (h.k === 'controparte' && val === controparte) continue;
-      if (['titolo', 'rg', 'ufficio', 'giudice'].includes(h.k) || (h.k === 'ruolo' && posizione)) continue;
-      note.push(`${h.et.charAt(0).toUpperCase() + h.et.slice(1).toLowerCase().replace(/\s+/g, ' ')}: ${val}`);
-    }
+    const note = compatta(v);
     const avvisi = [];
     if (!cliente) avvisi.push('Manca il cliente.'); if (!rg) avvisi.push('Manca il numero di RG.'); if (!ufficio) avvisi.push("Manca l'ufficio giudiziario.");
-    return { campi: { cliente: cliente.slice(0, 200), controparte: controparte.slice(0, 200), ufficio: ufficio.slice(0, 200), rg, giudice: v.giudice ? giudice(v.giudice).slice(0, 100) : '', rito: rito || 'Ordinario di cognizione', posizione, note: note.join('\n').slice(0, 2000) }, udienza, avvisi };
+    return { v, campi: { cliente: cliente.slice(0, 200), controparte: controparte.slice(0, 200), ufficio: ufficio.slice(0, 200), rg, giudice: v.giudice ? giudice(v.giudice).slice(0, 100) : '', rito: rito || 'Ordinario di cognizione', posizione, note }, udienza, avvisi };
   }
   /* fascicolo salvato con tutto il riepilogo nel nome del cliente: si rimette a posto */
   function ripara(f) {
@@ -3308,15 +3340,15 @@ const LXRIEPILOGO = (() => {
     if (testo.length < 60 || !/:\s/.test(testo)) return null;
     const x = leggi(testo); if (!x || !x.campi.cliente || x.campi.cliente === f.cliente) return null;
     const c = x.campi, note = [];
-    if (f.note) note.push(String(f.note));
-    if (c.note) note.push(c.note);
-    if (f.rg && c.rg && String(f.rg).trim() !== c.rg) note.push('Altro RG indicato: ' + String(f.rg).trim());
-    const out = { cliente: c.cliente, controparte: c.controparte || '', ufficio: c.ufficio || f.ufficio || '', rg: c.rg || f.rg || '', giudice: c.giudice || f.giudice || '', note: note.join('\n').slice(0, 2000) };
+    const altroRg = f.rg && c.rg && String(f.rg).trim() !== c.rg ? String(f.rg).trim() : '';
+    if (f.note) note.push(sintesiNote(f.note) || String(f.note));
+    note.push(compatta(x.v, altroRg));
+    const out = { cliente: c.cliente, controparte: c.controparte || '', ufficio: c.ufficio || f.ufficio || '', rg: c.rg || f.rg || '', giudice: c.giudice || f.giudice || '', note: note.filter(Boolean).join('\n').slice(0, 1000) };
     if (c.posizione) out.posizione = c.posizione;
     if (c.rito && c.rito !== 'Ordinario di cognizione' || (/opposizion/i.test(c.note) && f.rito === 'Monitorio')) out.rito = c.rito;
     return out;
   }
-  return { leggi, ripara };
+  return { leggi, ripara, sintesiNote };
 })();
 /*CMD-INIZIO*/
 /* Interprete dei comandi (scritti o dettati) per LexAgenda: regole, senza servizi esterni.
@@ -11175,7 +11207,7 @@ document.addEventListener('change', e => { const k = e.target && e.target.datase
 applicaAspetto();
 
 /* ---------- aggiornamenti: avviso di nuova versione (nessuna installazione automatica) ---------- */
-const VERSIONE_APP = '1.4.11';
+const VERSIONE_APP = '1.4.12';
 const URL_AGGIORNAMENTI = 'https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/versione.json';
 st.agg = { dati: null, agente: '', stato: '', nascosti: [] };
 /* «Più tardi» vale solo fino alla chiusura del programma: alla riapertura l'avviso ricompare */
@@ -13426,12 +13458,13 @@ async function testoNoteTel(crea) {
   }
   return undefined;   /* nessuna cartella collegata */
 }
-/* fascicoli salvati con tutto il riepilogo («Titolo: … Cliente: … R.G.: …») nel nome del cliente: si tengono i dati essenziali e il resto va nelle note */
+/* fascicoli salvati con tutto il riepilogo («Titolo: … Cliente: … R.G.: …») nel nome del cliente: si tengono i dati essenziali e nelle note va una sintesi; le note lunghe a elenco «Etichetta: valore» si riducono alla sintesi */
 const RIP_FATTI = new Set();
 async function riparaRiepiloghi() {
   for (const f of st.fascicoli || []) {
     if (RIP_FATTI.has(f.id)) continue; RIP_FATTI.add(f.id);
-    const r = LXRIEPILOGO.ripara(f); if (!r) continue;
+    const r = LXRIEPILOGO.ripara(f);
+    if (!r) { const n = f.note && LXRIEPILOGO.sintesiNote(f.note); if (n) { try { await db.doc('fascicoli/' + f.id).update({ note: n }); toast('Note del fascicolo ' + (f.cliente || '') + ' ridotte alla sintesi'); } catch (e) { RIP_FATTI.delete(f.id); } } continue; }
     const parti = (Array.isArray(f.parti) ? f.parti : []).filter(p => !((p.ruolo === 'assistito' && p.nome === f.cliente) || (p.ruolo === 'controparte' && p.nome === f.controparte)));
     parti.unshift(...[{ ruolo: 'assistito', genere: generePer(r.cliente), nome: r.cliente, cf: '' }].concat(r.controparte ? [{ ruolo: 'controparte', genere: generePer(r.controparte), nome: r.controparte, cf: '' }] : []));
     try { await db.doc('fascicoli/' + f.id).update({ ...r, parti, autorita: autoritaDa(r.ufficio) || f.autorita || 'altro' }); toast('Fascicolo sistemato: ' + r.cliente + (r.controparte ? ' c. ' + r.controparte : '') + ' (gli altri dati sono nelle note)'); } catch (e) { RIP_FATTI.delete(f.id); }
