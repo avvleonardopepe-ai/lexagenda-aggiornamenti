@@ -7189,7 +7189,7 @@ async function collegaCartellaFasc(f) {
 async function avviaCartella() {
   avviaCartelleFasc().then(() => { if (Object.keys(FASC_DIR).length) render(); });
   const h = await idbGet('cartella');
-  if (!h) { FS.stato = 'nessuna'; return; }
+  if (!h) { const p = cartellaDalProgramma(); if (p) { FS.nome = p.nome; FS.modo = 'nuova'; FS.radice = p.radice; FS.stato = 'programma'; FS.ultimoBackup = lsGet('lexagenda.backup.ultimo'); } else FS.stato = 'nessuna'; return; }
   FS.handle = h; FS.nome = h.name; FS.modo = (await idbGet('cartellaModo')) || 'nuova';
   try { FS.stato = (await permessoCartella(h, false)) === 'granted' ? 'ok' : 'permesso'; } catch (e) { FS.stato = 'permesso'; }
   FS.ultimoBackup = lsGet('lexagenda.backup.ultimo');
@@ -7585,7 +7585,7 @@ async function salvaBackup(manuale) {
   if (!manuale && firma === backupFirma) return;
   if (FS.stato !== 'ok') {
     try {
-      await mcp.callTool(SRV, 'salva_dati_studio', { testo: JSON.stringify(dati, null, 1), cartella: FS.nome, modo: FS.modo }, { cache: false });
+      await mcp.callTool(SRV, 'salva_dati_studio', { testo: JSON.stringify(dati, null, 1), cartella: FS.nome, modo: FS.modo, ...(FS.radice ? { radice: FS.radice } : {}) }, { cache: false });
       backupFirma = firma; FS.ultimoBackup = new Date().toISOString(); lsSet('lexagenda.backup.ultimo', FS.ultimoBackup); FS.sincErr = '';
       if (manuale) { toast('Dati salvati nella cartella'); } render(); return;
     } catch (e) { FS.sincErr = String((e && e.message) || 'errore'); render(); if (manuale) toast('Salvataggio non riuscito: ' + FS.sincErr); return; }
@@ -13470,7 +13470,7 @@ async function testoNoteTel(crea) {
     return await (await fh.getFile()).text();
   }
   if (salvaViaProgramma()) {
-    const r = (await mcp.callTool(SRV, 'leggi_note_cellulare', { cartella: FS.nome, modo: FS.modo, crea: !!crea }, { cache: false })).payload;
+    const r = (await mcp.callTool(SRV, 'leggi_note_cellulare', { cartella: FS.nome, modo: FS.modo, crea: !!crea, ...(FS.radice ? { radice: FS.radice } : {}) }, { cache: false })).payload;
     if (r && Array.isArray(r.altri)) st.noteTel.altri = r.altri.filter(x => x && typeof x.testo === 'string');
     if (r && r.assente && st.noteTel.altri.length) return '';
     return r && !r.assente ? (r.testo || '') : null;
@@ -13802,6 +13802,30 @@ async function azioneAccount(a) {
 }
 
 const confermaAcc = t => new Promise(ok => { modal(`<div class="stack"><p style="margin:0">${esc(t)}</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn ghost" id="cn-no">Annulla</button><button class="btn primary" id="cn-si">Esci</button></div></div>`); $('#cn-no').onclick = () => { chiudi(); ok(false); }; $('#cn-si').onclick = () => { chiudi(); ok(true); }; });
+/* ---------- nuovo computer: importazione automatica dei dati dello studio ----------
+   Con l'archivio vuoto (programma appena installato) LexAgenda cerca da solo «LexAgenda - dati.json» nella cartella
+   dello studio sincronizzata (Google Drive, OneDrive, Documenti…) e importa fascicoli, scadenze e impostazioni.
+   Non tocca mai un archivio che ha già fascicoli. */
+const cartellaDalProgramma = () => { try { const p = JSON.parse(lsGet('lexagenda.cartellaProgramma') || 'null'); return p && p.nome && p.radice ? p : null; } catch (e) { return null; } };
+let importAutoFatto = false;
+async function importaStudioAutomatico(dopoLicenza) {
+  if (importAutoFatto || !(window.LEXAGENDA_DESKTOP && mcp && window.claude && window.claude.locale)) return;
+  if ((st.fascicoli || []).some(f => !f.esempio)) return;
+  importAutoFatto = true;
+  let r; try { r = (await mcp.callTool(SRV, 'trova_dati_studio', {}, { cache: false })).payload; } catch (e) { importAutoFatto = false; return; }
+  if (!r || !r.trovato) { if (dopoLicenza) toast('Non ho trovato i dati dello studio su questo computer: collega la cartella dello studio in Impostazioni'); return; }
+  let dati; try { dati = JSON.parse(r.testo); } catch (e) { return; }
+  const n = ((dati.collezioni || {}).fascicoli || []).length; if (!n) return;
+  if ((st.fascicoli || []).some(f => !f.esempio)) return;
+  await ripristinaDati(dati);
+  if (FS.stato === 'nessuna') { FS.nome = r.cartella; FS.modo = 'nuova'; FS.radice = r.radice; FS.stato = 'programma'; lsSet('lexagenda.cartellaProgramma', JSON.stringify({ nome: r.cartella, radice: r.radice })); }
+  modal(`<div class="stack"><div><div class="eyebrow">Nuovo computer</div><h2>Dati dello studio importati</h2></div>
+    <p style="margin:0">Ho importato <b>${n} fascicoli</b> con scadenze, eventi e impostazioni dal salvataggio del ${esc(fmt(String(dati.salvato || '').slice(0, 10)) || '—')}.</p>
+    <p class="muted" style="margin:0;font-size:13px;overflow-wrap:anywhere">${esc(r.percorso)}</p>
+    <p class="muted" style="margin:0;font-size:13px">Da ora questo computer salva i dati nello stesso file, come l'altro: il telefono li legge da lì. Per aprire i documenti dei fascicoli collega la cartella dello studio in Impostazioni.</p>
+    <div style="display:flex;justify-content:flex-end"><button class="btn primary" data-a="chiudi">Ho capito</button></div></div>`);
+  render();
+}
 async function azioneLicenza(a) {
   if (a === 'lic-file') {
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.txt,text/plain';
@@ -13821,6 +13845,7 @@ async function azioneLicenza(a) {
       await db.doc('impostazioni/licenza').set({ ...d, token: t.replace(/\s+/g, '') });
       const era = canWrite; await valutaLicenza(); if (st.lic.stato !== 'scaduta' && st.lic.stato !== 'prova-finita') canWrite = true; render();
       toast(st.lic.stato === 'attiva' ? (st.lic.perpetua ? 'Licenza attivata: senza scadenza' : `Licenza attivata: valida fino al ${fmt(p.scade)}`) : 'Licenza letta, ma risulta scaduta: chiedi il rinnovo');
+      if (st.lic.stato === 'attiva' || st.lic.stato === 'grazia') importaStudioAutomatico(true);
     } catch (e) { toast((e && e.message) || 'Codice non valido'); }
   }
 }
@@ -14589,7 +14614,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal
   db.doc('impostazioni/calendarioPda').onSnapshot(snap => { const d = snap.exists ? snap.data() : {}; st.calSync = { url: d.url || '', auto: d.auto !== false, ultimo: d.ultimo || '', esito: d.esito || '' }; const m = $('#cal-sync-stato'); if (m) m.innerHTML = statoCalSync(); }, () => {});
   pianificaCalSync();
   pianificaGoogle();
-  valutaLicenza().then(() => render());
+  valutaLicenza().then(() => { render(); setTimeout(() => importaStudioAutomatico(false), 3000); });
   setInterval(() => valutaLicenza().then(() => { if (st.lic.stato !== 'libera') render(); }), 6 * 3600e3);
   db.doc('impostazioni/automazione').onSnapshot(snap => { const d = snap.exists ? snap.data() : {}; st.auto = { aggiorna: d.aggiorna !== false, crea: d.crea !== false }; st.ready.a = true; render(); }, () => { st.ready.a = true; });
   db.collection('posta').onSnapshot(snap => { st.triage = snap.docs.map(d => ({ id: d.id, ...d.data() })); st.ready.p = true; render(); },

@@ -6,17 +6,17 @@
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.11.29",
+    "versione": "0.11.30",
     "data": "2026-12-21",
-    "note": "Cliente e controparte dei fascicoli sempre in MAIUSCOLO, comunque vengano inseriti (modulo, PEC, telefono, chat, PdA); al primo avvio i fascicoli già inseriti vengono convertiti.",
+    "note": "Computer nuovo: con l'archivio vuoto (e dopo l'attivazione della licenza) LexAgenda trova da solo il file dei dati dello studio nella cartella sincronizzata (Google Drive, OneDrive, Documenti) e importa tutti i fascicoli, le scadenze e le impostazioni.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "37099a9fd0c7ebf97c58d69d9da4824155544d34345916f4e3026e83c6964550"
+    "sha256": "b16edda41dc7004c0f849ec448e02c6f896762923a679aa6d3e09187ef963690"
   },
   "html": {
     "agenteMin": "0.11.8",
     "versione": "1.4.13",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "4b9ed273a6f3259acaaf2b747fc3a8e0e7743de31e91da9af19f901bc132d0c3"
+    "sha256": "fe8d2259d43cbeef8f1d64c18abead121055c2a08e582d45f36f430b7875e201"
   },
   "apk": {
     "versionCode": 238,
