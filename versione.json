@@ -1,22 +1,22 @@
 {
   "app": {
-    "versione": "1.4.13",
+    "versione": "1.4.14",
     "data": "2026-12-21",
-    "note": "Cliente e controparte dei fascicoli sempre in MAIUSCOLO: i nuovi si salvano così e quelli già inseriti si vedono già convertiti.",
+    "note": "LexPosta: i messaggi e i file della busta di trasporto si scaricano con l'oggetto della PEC come nome e con l'estensione giusta.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.11.30",
+    "versione": "0.11.32",
     "data": "2026-12-21",
-    "note": "Computer nuovo: con l'archivio vuoto (e dopo l'attivazione della licenza) LexAgenda trova da solo il file dei dati dello studio nella cartella sincronizzata (Google Drive, OneDrive, Documenti) e importa tutti i fascicoli, le scadenze e le impostazioni.",
+    "note": "LexPosta: i messaggi e i file della busta di trasporto si scaricano con l'oggetto della PEC come nome e con l'estensione giusta. La finestra di LexAgenda e la barra delle applicazioni mostrano il logo di LexAgenda invece del mappamondo.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "b16edda41dc7004c0f849ec448e02c6f896762923a679aa6d3e09187ef963690"
+    "sha256": "d89df19ae7732fabf5d569926051238b7860bc59b1f24ccec88517e560af0721"
   },
   "html": {
     "agenteMin": "0.11.8",
-    "versione": "1.4.13",
+    "versione": "1.4.14",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "fe8d2259d43cbeef8f1d64c18abead121055c2a08e582d45f36f430b7875e201"
+    "sha256": "1e6cf5bcdac8e004392c4e2ffa42f86676e12926a86a5c1d485e0d160374797f"
   },
   "apk": {
     "versionCode": 238,
