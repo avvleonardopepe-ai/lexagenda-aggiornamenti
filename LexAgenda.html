@@ -1736,6 +1736,145 @@ function parseStorico(testo, oggiIso) {
 }
 /*FINE ANALISI*/
 /*ATTO*/
+/* ---------- epigrafe dell'atto: tutte le parti con i loro dati ----------
+   Legge l'intestazione di citazioni, ricorsi, opposizioni, comparse, appelli e precetti anche quando non ci sono i
+   trattini «- attore -»: la parte che agisce, poi «contro» / «nei confronti di» / «cita» / «intima e fa precetto a», poi l'altra.
+   Per ogni parte: nome, codice fiscale, partita IVA, nascita, residenza o sede, PEC, chi la rappresenta (amministratore,
+   legale rappresentante…), difensori con la loro PEC.
+   LXEPI.leggi(testo, cognomeAvvocato) -> { tipo, parti: [...] } (parti vuoto se l'intestazione non si riconosce) */
+const LXEPI = (() => {
+  const N1 = "[A-ZÀ-Ý][A-Za-zÀ-ÿ'’]+";
+  const NOMI = N1 + "(?:\\s+(?:(?:de|di|del|della|dei|degli|delle|da|dal|d['’]|lo|la|li)\\s+)?" + N1 + "){0,3}";
+  const CF16 = /\b([A-Z]{6}\s?\d{2}\s?[A-Z]\s?\d{2}\s?[A-Z]\s?\d{3}\s?[A-Z])\b/i;
+  const EMAIL = /[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+/g;
+  const RUOLI = 'ricorrente|ricorrenti|attore|attrice|attori|istante|istanti|opponente|opponenti|appellante|appellanti|reclamante|creditore|creditrice|intimante|precettante|resistente|resistenti|convenut[oaie]|oppost[oaie]|appellat[oaie]|reclamat[oa]|intimat[oaie]|debitore|debitrice|debitori|precettat[oa]|interveniente|intervenut[oa]|terz[oa]\\s+chiamat[oa](?:\\s+in\\s+(?:causa|garanzia))?|chiamat[oa]\\s+in\\s+(?:causa|garanzia)';
+  const MARCA = new RegExp('[-–—(\\[]\\s*(?:di\\s+seguito[^)\\]]{0,30}?)?(?:parte\\s+)?(' + RUOLI + ')\\s*[-–—)\\]]', 'i');
+  const PROC = k => /^(ricorrent|attor|attric|istant|opponent|appellant|reclamant|creditor|creditric|intimant|precettant)/i.test(k) ? 'attore' : /^(resistent|convenut|oppost|appellat|reclamat|intimat|debitor|debitric|precettat)/i.test(k) ? 'convenuto' : /^interven/i.test(k) ? 'intervenuto' : 'terzo';
+  /* dove finisce l'intestazione e comincia il racconto */
+  const FINE = /\s(?:P\s?R\s?E\s?M\s?E\s?S\s?S\s?[OAE]|IN\s+FATTO|FATTO(?:\s+E\s+DIRITTO)?|IN\s+PUNTO\s+DI\s+FATTO|ESPON(?:E|GONO)|SVOLGIMENTO\s+DEL\s+PROCESSO|MOTIVI|RITENUTO|CONSIDERATO|OGGETTO\s*:)(?=[\s:.,])|\bpremess[oa]\s+che\b|\bespon(?:e|gono)\s+quanto\s+segue\b|\bpremette\b|\bpremettono\b/;
+  const NON_PARTE = '(?!\\s*(?:il\\s+decreto|l[ao]\\s+sentenza|l[’\']\\s?ordinanza|il\\s+provvedimento|il\\s+precetto|l[ao]\\s+delibera\\w*|l[’\']\\s?atto|il\\s+verbale|l[’\']\\s?avviso|la\\s+cartella))';
+  const SEP = new RegExp('\\s(?:E\\s+)?(?:C\\s?O\\s?N\\s?T\\s?R\\s?O|contro|NEI\\s+CONFRONTI\\s+D(?:I|EL|ELLA|ELLO|ELL[’\']|EI|EGLI|ELLE)|nei\\s+confronti\\s+d(?:i|el|ella|ello|ell[’\']|ei|egli|elle)|NONCH[ÉE][’\']?\\s+(?:CONTRO|NEI\\s+CONFRONTI\\s+DI)|nonch[ée]\\s+(?:contro|nei\\s+confronti\\s+d\\w+))\\s*:?' + NON_PARTE + '(?=\\s|[A-ZÀ-Ý])', 'g');
+  const AVVOCATO = /(?:,|\s)(?:tutt[ie]\s+)?(?:rappresentat\w+\s+e\s+difes\w+|difes\w+\s+e\s+rappresentat\w+|rappresentat\w+\s*,?\s*(?:difes\w+|assistit\w+)|rappresentat\w+\s+ed?\s+assistit\w+|assistit\w+\s+e\s+difes\w+|difes\w+\s+(?:dall|dagli|dal|in)|assistit\w+\s+(?:dall|dagli|dal)|patrocinat\w+\s+d|(?:ed?\s+)?elettivamente\s+domiciliat\w+|con\s+l[’']\s?avv|con\s+il\s+patrocinio|a\s+mezzo\s+de(?:l|i)\s+(?:propri[oi]\s+|suo\s+)?(?:difensor|procurator|avv)|col\s+ministero|giusta\s+(?:procura|delega|mandato))/i;
+  const STOP = /\s*(?:,|;|\(|\[|\s[-–—]\s|\bC\.?\s?F\.?\s*[:.]?\s*[A-Z0-9]{2}|\bcod(?:ice)?\.?\s+fisc|\bP\.?\s?I\.?V\.?A\b|\bpartita\b|\bnat[oaie]\b|\bresident\w*|\bcon\s+sede\b|\bcorrente\b|\bdomicilia\w*|\bin\s+persona\b|\brappresentat\w*|\bdifes\w*|\bassistit\w*|\bquale\b|\bnella\s+(?:sua\s+|loro\s+)?qualit[àa]\b|\bin\s+qualit[àa]\b|\bn\.\s?q\.|\bin\s+proprio\b|\bPEC\b|\bp\.e\.c\b|\be-?mail\b|\bavv\b|\ba\s+comparire\b|\bdi\s+pagare\b|\bal\s+pagamento\b|\bil\s+quale\b|\bla\s+quale\b|\bche\s|\bcome\s+da\b|\.\s+[A-ZÀ-Ý][a-zà-ÿ])/i;
+  const TITOLI = /^(?:(?:(?:al|alla|allo|all['’]|ai|agli|alle|il|la|lo|l['’]|i|le|gli|del|della|dello|dell['’]|dei|degli)\s+)*(?:spett\.?(?:le)?|egr\.?|gent\.?(?:ma|mo)?|sig\.?\s?(?:ra|ri|re|na)?\.?|sigg\.?(?:ri)?|signor[aei]?|dott\.?\s?(?:ssa)?\.?|dr\.?|ing\.?|geom\.?|rag\.?|arch\.?|prof\.?(?:ssa)?|società|soc\.|ditta(?:\s+individuale)?|impresa(?:\s+individuale)?|coniugi)\s+)+/i;
+  const ARTICOLI = /^(?:(?:al|alla|allo|all['’]|ai|agli|alle|il|la|lo|l['’]|i|le|gli|del|della|dello|dell['’]|dei|degli|di|a|ad)\s+)+/i;
+  const pul = s => String(s || '').replace(/\s+/g, ' ').replace(/^[\s,;:.\-–—]+|[\s,;:\-–—]+$/g, '').trim();
+  function nome(seg) {
+    let x = String(seg || '').replace(/^[\s,;:.\-–—)\d]+/, '').replace(TITOLI, '').replace(ARTICOLI, '').replace(TITOLI, '');
+    const m = STOP.exec(x); if (m) x = x.slice(0, m.index);
+    x = x.replace(/[\s,;:\-–—]+$/, '').replace(/\s+/g, ' ').trim();
+    if (!/\.[A-Za-z]\.$/.test(x)) x = x.replace(/\.+$/, '');
+    if (/\b(?:s\.?\s?r\.?\s?l(?:\.?\s?s)?|s\.?\s?p\.?\s?a|s\.?\s?a\.?\s?s|s\.?\s?n\.?\s?c)$/i.test(x) && !/\.$/.test(x)) x += '.';
+    if (x.length < 3 || x.length > 90 || !/^[A-Za-zÀ-ÿ0-9'’"«]/.test(x) || !/[A-Za-zÀ-ÿ]{2}/.test(x)) return '';
+    if (/^(?:Tribunale|Giudice|Corte|Repubblica|Sezione|Ricorso|Atto|Procedimento|Decreto|Ufficio|Cancelleria|Comparsa|Opposizione|Citazione|Memoria|Appello|Precetto|Ill\.?mo|On\.?le|Ecc\.?mo|Sottoscritt\w*)\b/i.test(x)) return '';
+    if (/\b(?:ingiung\w+|pagare|decreto|ricorso|citazione|udienza|art\.|c\.p\.c|ex\s+art|R\.G)\b/i.test(x)) return '';
+    return x;
+  }
+  const dataTesto = s => { const m = /(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{4})|(\d{1,2})[°º]?\s+(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\s+(\d{4})/i.exec(s || ''); if (!m) return ''; if (m[1]) return `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}/${m[3]}`; const mesi = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']; return `${m[4].padStart(2, '0')}/${String(mesi.indexOf(m[5].toLowerCase()) + 1).padStart(2, '0')}/${m[6]}`; };
+  /* dati che seguono il nome della parte */
+  function dati(w) {
+    const o = { cf: '', piva: '', nascita: '', indirizzo: '', pec: '', rappresentante: '' };
+    const cf = CF16.exec(w); if (cf) o.cf = cf[1].replace(/\s/g, '').toUpperCase();
+    const pi = /(?:P\.?\s?I\.?V\.?A\.?|partita\s+I\.?V\.?A\.?)\s*(?:e\s+C\.?\s?F\.?\s*)?[:.\-]?\s*(?:n\.?\s*)?(?:IT)?\s*(\d{11})\b/i.exec(w); if (pi) o.piva = pi[1];
+    const cfn = /(?:C\.?\s?F\.?|cod(?:ice)?\.?\s+fisc(?:ale)?\.?)\s*(?:e\s+P\.?\s?I\.?V\.?A\.?\s*)?[:.\-]?\s*(?:n\.?\s*)?(\d{11})\b/i.exec(w); if (cfn && !o.cf) o.cf = cfn[1];
+    if (!o.cf && o.piva) o.cf = o.piva;
+    const na = /\bnat[oa]\s+(?:a|ad|in)\s+([A-ZÀ-Ýa-zà-ÿ'’. ]{2,40}?)\s*(?:\(\s*([A-Za-z]{2})\s*\))?\s*,?\s*(?:il|in\s+data|l['’])\s*((?:\d{1,2}\s*[\/.\-]\s*\d{1,2}\s*[\/.\-]\s*\d{4})|(?:\d{1,2}[°º]?\s+[a-zA-Z]+\s+\d{4}))/i.exec(w)
+      || /\bnat[oa]\s+(?:il|in\s+data)\s*((?:\d{1,2}\s*[\/.\-]\s*\d{1,2}\s*[\/.\-]\s*\d{4})|(?:\d{1,2}[°º]?\s+[a-zA-Z]+\s+\d{4}))\s*,?\s*(?:a|ad|in)\s+([A-ZÀ-Ýa-zà-ÿ'’. ]{2,40}?)\s*(?:\(\s*([A-Za-z]{2})\s*\))?(?=[\s,;)]|$)/i.exec(w);
+    if (na) { const luogoPrima = /^\D/.test(na[1]); const luogo = pul(luogoPrima ? na[1] : na[2]), prov = luogoPrima ? na[2] : na[3], d = dataTesto(luogoPrima ? na[3] : na[1]); if (luogo && d) o.nascita = `${luogo}${prov ? ' (' + prov.toUpperCase() + ')' : ''}, ${d}`; }
+    const ad = /(?:\bresident[ei]|\bres\.(?:te|ti)?|\bdomiciliat[oaie]|\bcon\s+sede(?:\s+legale)?|\bsede\s+legale|\bcorrente|\bsit[oa]|\bubicat[oa])\s*(?:in|a|ad|alla|al|presso|:)\s+(.{4,160}?)(?=\s*[,;]?\s*(?:\(?\s*(?:C\.?\s?F\.?\s*[:.]?\s*[A-Z0-9]|cod(?:ice)?\.?\s+fisc|P\.?\s?I\.?V\.?A|partita\s+I)|\bPEC\b|\bp\.e\.c|\be-?mail\b|\bin\s+persona\b|\bnat[oa]\s|\brappresentat|\bdifes|\bassistit|\belettivamente|\bil\s+quale\b|\bla\s+quale\b|\bi\s+quali\b|\bquale\s|\bnella\s+(?:sua\s+)?qualit|\bin\s+qualit|\bed?\s+ivi\b|\ba\s+comparire\b|\bdi\s+pagare\b|\bal\s+pagamento\b|\bla\s+somma\b|[-–—]\s*(?:parte\s+)?[a-z]+\s*[-–—]|;|$))/i.exec(w);
+    if (ad) o.indirizzo = pul(ad[1]).replace(/\s*\)$/, m => /\(/.test(ad[1]) ? m : '').replace(/[.,;]+$/, '');
+    const rp = new RegExp("\\bin\\s+persona\\s+(?:del\\s+|dell['’]\\s?|della\\s+|dello\\s+|di\\s+)?(?:su[oa]\\s+|propri[oa]\\s+)?((?:amministrat(?:ore|rice)(?:\\s+(?:unic[oa]|delegat[oa]|giudiziari[oa]|condominiale|di\\s+condominio))?|legale\\s+rappresentante|liquidat(?:ore|rice)|curat(?:ore|rice)(?:\\s+fallimentare)?|presidente|sindaco|titolare|soci[oa]\\s+accomandatari[oa]|direttore(?:\\s+generale)?|procurat(?:ore|rice)(?:\\s+speciale)?)(?:\\s+e\\s+legale\\s+rappresentante)?)\\s*(?:,\\s*)?(?:(?:p\\.?\\s?t\\.?|pro[\\s\\-]tempore)\\s*)?(?:,\\s*)?(?:((?:sig\\.?\\s?(?:ra)?|dott\\.?\\s?(?:ssa)?|dr\\.?|avv\\.?|arch\\.?|ing\\.?|geom\\.?|rag\\.?)\\.?)\\s*)?(" + NOMI + ")?", 'i').exec(w);
+    if (rp) { const tit = rp[2] ? rp[2].replace(/\s+/g, '').replace(/\.?$/, '.').replace(/^(.)/, c => c.toUpperCase()) + ' ' : ''; const n = rp[3] && !/^(?:C|P|Con|Via|Nato|Nata|Residente|Domiciliat\w+|Rappresentat\w+|Difes\w+|Pec|Cod)$/i.test(rp[3].split(/\s+/)[0]) ? rp[3] : ''; o.rappresentante = pul(`${rp[1].toLowerCase()} p.t.${n ? ' ' + tit + n : ''}`); }
+    EMAIL.lastIndex = 0; const em = EMAIL.exec(w); if (em) o.pec = em[0].toLowerCase().replace(/\.$/, '');
+    return o;
+  }
+  /* difensori e loro PEC */
+  function avvocati(w0, mioCognome) {
+    EMAIL.lastIndex = 0; const em = EMAIL.exec(w0);
+    const w = String(w0).replace(EMAIL, ' ');
+    const nomi = []; const rx = new RegExp("(?:^|[^A-Za-zÀ-ÿ])[Aa][Vv][Vv](?:\\.ti|v\\.|ocat[oia]|\\.ssa|\\.)?\\.?\\s*(?:[Pp]rof\\.?\\s*)?(" + NOMI + ")(?:\\s+e\\s+(?:dall['’]\\s?)?(?![Aa]vv)(" + NOMI + ")(?=\\s*[,(]))?", 'g'); let m;
+    while ((m = rx.exec(w)) && nomi.length < 4) for (const n of [m[1], m[2]]) { if (!n) continue; const x = pul(n).replace(/\s+del\s+Foro\b.*$/i, '').replace(/\s+(?:C|P|Pec|Del|Con|Giusta|Presso|Ed|E|Che|In|Il|La|Cod|Tel|Fax)$/i, ''); if (x.length > 3 && !/^(?:Foro|Ordine|Tribunale|Stato|Studio)\b/i.test(x) && !nomi.some(y => y.toLowerCase() === x.toLowerCase())) nomi.push(x); }
+    const mio = !!mioCognome && new RegExp("(?:^|[^A-Za-zÀ-ÿ])avv[\\w.]*\\s+(?:[A-Za-zÀ-ÿ'’]+\\s+){0,2}" + mioCognome.replace(/[^A-Za-zÀ-ÿ]/g, '') + "(?![A-Za-zÀ-ÿ])", 'i').test(w);
+    return { difensore: nomi.join(', '), difensorePec: em ? em[0].toLowerCase().replace(/\.$/, '') : '', mio };
+  }
+  /* un blocco (tutte le parti dello stesso lato) -> elenco di parti */
+  function blocco(b, mioCognome) {
+    let testo = b.slice(0, 2600), ruolo = '';
+    const mk = MARCA.exec(testo); if (mk) { ruolo = mk[1].toLowerCase().replace(/\s+/g, ' '); testo = testo.slice(0, mk.index); }
+    const av = AVVOCATO.exec(testo);
+    const corpo = (av ? testo.slice(0, av.index) : testo).slice(0, 1400), legale = av ? testo.slice(av.index, av.index + 900) : '';
+    const pezzi = corpo.split(new RegExp("\\s*[,;]?\\s+(?:e|ed|nonch[ée])\\s+(?=(?:(?:il|la|lo|l['’]|i|gli|le|del|della|dei|al|alla)\\s+)?(?:sig\\.?|sigg|signor|dott\\.?|società\\b|soc\\.|condominio\\b|ditta\\b|impresa\\b)|" + N1 + "\\s+" + N1 + "\\s*(?:\\(|,)\\s*(?:C\\.?\\s?F|cod|nat[oa]))|\\s+\\d\\)\\s+", 'i')).filter(x => x && x.trim().length > 3);
+    const dif = legale ? avvocati(legale, mioCognome) : { difensore: '', difensorePec: '', mio: false };
+    const out = [];
+    for (const pz of pezzi.slice(0, 6)) {
+      const n = nome(pz); if (!n) continue;
+      const resto = pz.slice(pz.indexOf(n.split(' ')[0]) + 1);
+      const d = dati(resto), p = { nome: n, ruoloTesto: ruolo, ...d, ...dif };
+      /* l'amministratore o il rappresentante è lo stesso avvocato che difende («difeso dallo stesso», art. 86 c.p.c.) */
+      if (!p.difensore && /\bavv/i.test(d.rappresentante) && /dall[oa]\s+stess[oa]|da\s+s[eé]\s+(?:stess|medesim)|in\s+proprio|art\.?\s*86\b/i.test(legale + ' ' + pz)) { p.difensore = d.rappresentante.replace(/^.*?\bavv\.?\s*/i, ''); p.mio = !!mioCognome && new RegExp(mioCognome.replace(/[^A-Za-zÀ-ÿ]/g, '') + '(?![A-Za-zÀ-ÿ])', 'i').test(p.difensore); }
+      out.push(p);
+    }
+    /* «residenti in …» detto una volta sola per tutti */
+    const ultimo = out[out.length - 1]; if (ultimo && ultimo.indirizzo && /\b(?:residenti|domiciliati|entrambi|tutti)\b/i.test(corpo)) for (const p of out) if (!p.indirizzo) p.indirizzo = ultimo.indirizzo;
+    return out;
+  }
+  /* dove comincia la descrizione della prima parte, dopo ufficio e titolo dell'atto */
+  function inizioParte(a) {
+    const cand = [];
+    const add = (rx, tieni) => { const m = rx.exec(a); if (m) cand.push({ i: m.index + (tieni ? m[0].length - tieni(m).length : m[0].length), da: m.index }); };
+    add(/\b(?:PER|Per)\s*:\s*/);
+    add(new RegExp("\\b(?:PER|Per|per)\\s+(?=(?:(?:il|la|lo|l['’]|i|le|gli)\\s+)?(?:sig\\.?|sigg|signor|dott\\.?|società\\b|soc\\.|condominio\\b|ditta\\b|impresa\\b|comune\\b|coniugi\\b)|(?:il|la)\\s+" + N1 + "\\s+" + N1 + ")", ''));
+    add(/nell['’]\s?interesse\s+(?:e\s+per\s+conto\s+)?d(?:i|el|ella|ello|ell['’]|ei|egli|elle)\s+/i);
+    add(/(?:(?:quale|in\s+qualità\s+di)\s+)?(?:difensor[ei]|procurator[ei])(?:\s+e\s+(?:difensor[ei]|domiciliatari[oa]|procurator[ei]))?\s+d(?:i|el|ella|ello|ell['’]|ei|egli|elle)\s+/i);
+    add(/\b(?:Il|La|Lo|L['’]|I|Le|Gli|IL|LA|LO|I|LE|GLI)\s+(?:sottoscritt[oaie]\s+)?(?=(?:sig\.?|sigg|signor|dott\.?|società\b|soc\.|condominio\b|ditta\b|impresa\b|comune\b|coniugi\b|ente\b|associazione\b|fondazione\b|banca\b)(?!\s*avv))/i);
+    add(/\b(?=(?:CONDOMINIO|Condominio)\s+[A-ZÀ-Ý«"“])/);
+    cand.sort((x, y) => x.da - y.da);
+    return cand.length ? a.slice(cand[0].i) : null;
+  }
+  function tipoAtto(testa) {
+    if (/COMPARSA\s+DI\s+COSTITUZIONE|comparsa\s+di\s+costituzione\s+e\s+risposta/i.test(testa)) return 'comparsa';
+    if (/ATTO\s+DI\s+PRECETTO|\bPRECETTO\b/.test(testa) || /intima\w*\s+e\s+f\w+\s+precetto/i.test(testa)) return 'precetto';
+    if (/\bAPPELLO\b|atto\s+di\s+(?:citazione\s+in\s+)?appello/i.test(testa)) return 'appello';
+    if (/OPPOSIZIONE|in\s+opposizione\s+a/i.test(testa)) return 'opposizione';
+    if (/RECLAMO/.test(testa)) return 'reclamo';
+    if (/RICORSO|\bricorso\b/.test(testa)) return 'ricorso';
+    if (/CITAZIONE|\bcita(?:no)?\s+a\s+comparire/i.test(testa)) return 'citazione';
+    if (/MEMORIA|NOTE\s+(?:SCRITTE|CONCLUSIVE)|COMPARSA\s+CONCLUSIONALE/.test(testa)) return 'memoria';
+    return '';
+  }
+  const RUOLI_TIPO = { citazione: ['attore', 'convenuto'], ricorso: ['ricorrente', 'resistente'], opposizione: ['opponente', 'opposto'], appello: ['appellante', 'appellato'], reclamo: ['reclamante', 'reclamato'], precetto: ['creditore', 'debitore'], comparsa: ['convenuto', 'attore'], memoria: ['', ''], '': ['', ''] };
+  function leggi(t0, mioCognome) {
+    const piatto = String(t0 || '').replace(/\s+/g, ' ').trim();
+    const vuoto = { tipo: '', parti: [] };
+    if (piatto.length < 120) return vuoto;
+    const tipo = tipoAtto(piatto.slice(0, 700));
+    const fm = FINE.exec(piatto.slice(60)); const fine = fm ? fm.index + 60 : Math.min(piatto.length, 7000);
+    const epi = piatto.slice(0, Math.min(fine, 7000));
+    const tagli = []; let m; SEP.lastIndex = 0;
+    while ((m = SEP.exec(epi)) && tagli.length < 5) tagli.push({ da: m.index, a: m.index + m[0].length });
+    let A, B = [];
+    if (tagli.length) { A = epi.slice(0, tagli[0].da); for (let i = 0; i < tagli.length; i++) B.push(epi.slice(tagli[i].a, i + 1 < tagli.length ? tagli[i + 1].da : epi.length)); }
+    else {
+      /* la controparte è indicata più avanti: «cita il sig. …», «intima e fa precetto a …», «ingiungere a …» */
+      const dopo = /\bCITA(?:NO)?\b\s*:?\s*|\bcita(?:no)?\s+(?=(?:il|la|lo|l['’]|i|le|gli)\s)|\bintima\w*\s+e\s+f\w+\s+precetto\s+(?:a|ad|al|alla|allo|all['’]|ai|agli|alle)\s*:?\s*|\bINTIMA\w*\s+E\s+F\w+\s+PRECETTO\s*(?:A|AD|AL|ALLA|ALLO|ALL['’]|AI|AGLI|ALLE)?\s*:?\s*|\bingiung\w+\s+(?:a|ad|al|alla|allo|all['’]|ai|agli|alle)\s+(?!pagare)/.exec(piatto);
+      if (!dopo) return vuoto;
+      A = epi.slice(0, Math.min(epi.length, dopo.index));
+      const seg = piatto.slice(dopo.index + dopo[0].length, dopo.index + dopo[0].length + 1500);
+      const stop = /\ba\s+comparire\b|\bdi\s+pagare\b|\bal\s+pagamento\b|\bil\s+pagamento\b|\ba\s+pagare\b/i.exec(seg);
+      B = [stop ? seg.slice(0, stop.index) : seg.slice(0, 700)];
+    }
+    const inizio = inizioParte(A); if (inizio === null) return vuoto;
+    const lati = [blocco(inizio, mioCognome), ...B.map(b => blocco(b, mioCognome))];
+    /* «il sottoscritto avv. X, difensore di …»: l'avvocato sta prima della parte */
+    if (lati[0].length && !lati[0][0].difensore) { const prima = A.slice(0, A.length - inizio.length); if (/\bavv/i.test(prima.slice(-400))) { const d = avvocati(prima.slice(-400), mioCognome); for (const p of lati[0]) Object.assign(p, d); } }
+    if (!lati[0].length || lati.slice(1).every(l => !l.length)) return vuoto;
+    const [rA, rB] = RUOLI_TIPO[tipo] || ['', ''];
+    const parti = [];
+    lati.forEach((l, i) => l.forEach(p => { const rt = p.ruoloTesto || (i === 0 ? rA : rB); if (!parti.some(q => q.nome.toLowerCase() === p.nome.toLowerCase())) parti.push({ ...p, ruoloTesto: rt || (i === 0 ? 'parte che agisce' : 'controparte'), proc: rt ? PROC(rt) : (i === 0 ? 'attore' : 'convenuto') }); }));
+    return { tipo, parti };
+  }
+  return { leggi, dati, nome };
+})();
 /* ---------- lettura degli atti (citazione, ricorso, decreto): autorità, rito, parti, posizione, udienza ---------- */
 const RUOLO_PROC = { ricorrente: 'attore', attore: 'attore', attrice: 'attore', istante: 'attore', opponente: 'attore', appellante: 'attore', resistente: 'convenuto', convenuto: 'convenuto', convenuta: 'convenuto', opposto: 'convenuto', opposta: 'convenuto', appellato: 'convenuto', appellata: 'convenuto', intimato: 'convenuto', intimata: 'convenuto', interveniente: 'intervenuto', intervenuto: 'intervenuto', intervenuta: 'intervenuto', terzo: 'terzo', chiamato: 'terzo', chiamata: 'terzo' };
 const NOME_RE = "[A-ZÀ-Ý][A-Za-zÀ-ÿ'’.&]+(?:\\s+(?:(?:de|di|del|della|dei|degli|delle|da|dal|d['’]|van|von|la|lo|le|e)\\s+)?[A-ZÀ-Ý][A-Za-zÀ-ÿ'’.&]+){0,5}";
@@ -1846,13 +1985,19 @@ function dataVicino(t, rx, raggio, nonPrima) {
   return '';
 }
 function analizzaAtto(t0, nomeFile, io) {
-  const t = String(t0 || '').replace(/\r/g, '').replace(/[ \t]+/g, ' ');
+  const t = String(t0 || '').replace(/\r/g, '').replace(/[ \t\u00a0]+/g, ' ').replace(/([a-zà-ÿ])-\n\s*([a-zà-ÿ])/g, '$1$2');
   const piatto = t.replace(/\s+/g, ' ');
   const testa = piatto.slice(0, 3500);
   const r = { tipoAtto: '', ufficio: '', citta: '', autorita: '', rg: '', giudice: '', rito: '', registro: '', parti: [], assistito: '', posizione: '', posizioneCerta: false, motivo: '', udienza: '', dataDecreto: '', dataNotifica: '', valore: '', evento: null, letto: piatto.length > 60 };
   if (!r.letto) return r;
   const zona = piatto.slice(0, 400);
-  if (/\bDECRETO\s+INGIUNTIVO\b/.test(zona) || /^\W*decreto\s+ingiuntivo/i.test(zona)) r.tipoAtto = 'decreto ingiuntivo';
+  /* l'atto di parte che nomina il decreto ingiuntivo (ricorso per…, opposizione a…, precetto in virtù di…) non è il decreto */
+  const opposizione = /\bOPPOSIZIONE\b|\bin\s+opposizione\s+a/i.test(zona);
+  if (/\bATTO\s+DI\s+PRECETTO\b|^\W*(?:[A-ZÀ-Ý .'’]{0,120}\s)?PRECETTO\b/.test(zona)) r.tipoAtto = 'precetto';
+  else if (/\bCOMPARSA\s+DI\s+COSTITUZIONE\b/i.test(zona)) r.tipoAtto = 'comparsa';
+  else if (/\b(?:ATTO\s+DI\s+CITAZIONE|CITAZIONE)\b/.test(zona) && (opposizione || !/^\W*DECRETO\s+INGIUNTIVO/.test(zona))) r.tipoAtto = 'citazione';
+  else if (/\bRICORSO\b/.test(zona) && !/^\W*(?:[A-ZÀ-Ý .'’]{0,80}\s)?DECRETO\s+INGIUNTIVO\s+(?:N\b|n\.|telematico|\d)/.test(zona) && !/\b(?:letto|visto|esaminato)\s+il\s+ricorso/i.test(zona)) r.tipoAtto = 'ricorso';
+  else if (/\bDECRETO\s+INGIUNTIVO\b/.test(zona) || /^\W*decreto\s+ingiuntivo/i.test(zona)) r.tipoAtto = 'decreto ingiuntivo';
   else if (/\b(?:DECRETO|PROVVEDIMENTO)\b/.test(zona)) r.tipoAtto = 'decreto';
   else if (/\b(?:ATTO\s+DI\s+CITAZIONE|CITAZIONE)\b/.test(zona)) r.tipoAtto = 'citazione';
   else if (/\bRICORSO\b/.test(zona)) r.tipoAtto = 'ricorso';
@@ -1868,7 +2013,8 @@ function analizzaAtto(t0, nomeFile, io) {
   r.rg = estraiRg(piatto);
   r.giudice = estraiGiudice(t);
   if (/rito\s+del\s+lavoro|art\.?\s*414\s*c\.?\s?p\.?\s?c|controversi\w+\s+(?:individual\w+\s+)?di\s+lavoro|sezione\s+lavoro|art\.?\s*409\s*c\.?\s?p\.?\s?c/i.test(piatto)) r.rito = 'Lavoro';
-  else if (/decreto\s+ingiuntivo|art\.?\s*633\s*c\.?\s?p\.?\s?c|procedimento\s+monitorio/i.test(testa)) r.rito = 'Monitorio';
+  else if (opposizione && /citazione|ricorso/.test(r.tipoAtto)) r.rito = r.tipoAtto === 'ricorso' || r.autorita === 'gdp' ? 'Semplificato di cognizione' : 'Ordinario di cognizione';
+  else if (!/precetto|comparsa/.test(r.tipoAtto) && /decreto\s+ingiuntivo|art\.?\s*633\s*c\.?\s?p\.?\s?c|procedimento\s+monitorio/i.test(testa)) r.rito = 'Monitorio';
   else if (/281[\s\-]?(?:decies|undecies|duodecies)|rito\s+semplificato|procedimento\s+semplificato\s+di\s+cognizione/i.test(piatto)) r.rito = 'Semplificato di cognizione';
   else if (/art\.?\s*700\s*c\.?\s?p\.?\s?c|ricorso\s+cautelare|sequestro\s+(?:conservativo|giudiziario)|art\.?\s*669[\s\-]?\w*\s*c\.?\s?p\.?\s?c/i.test(piatto)) r.rito = 'Cautelare';
   else if (r.autorita === 'gdp' && /ricorso|decreto/.test(r.tipoAtto)) r.rito = 'Semplificato di cognizione';
@@ -1891,6 +2037,20 @@ function analizzaAtto(t0, nomeFile, io) {
     const d = datiParte(piatto, p.nome, cognome);
     p.cf = d.cf; p.indirizzo = d.indirizzo; p.pec = d.pec; if (!p.difensore) p.difensore = d.difensore; if (d.mio) p.mio = true;
   }
+  /* epigrafe letta per intero: tutte le parti (anche senza i trattini «- attore -») con nascita, sede, rappresentante, difensori */
+  const CAMPI_PARTE = ['cf', 'piva', 'nascita', 'indirizzo', 'pec', 'rappresentante', 'difensore', 'difensorePec'];
+  const epi = /^(?:sentenza|ordinanza|verbale|decreto|decreto ingiuntivo)$/.test(r.tipoAtto) ? { tipo: '', parti: [] } : LXEPI.leggi(t, cognome);
+  if (epi.parti.length >= 2 && epi.parti.length >= r.parti.length) {
+    r.parti = epi.parti.map(p => { const v = r.parti.find(q => nz(q.nome) === nz(p.nome)) || {}, x = { ...v, ...p }; for (const k of CAMPI_PARTE) x[k] = p[k] || v[k] || ''; x.mio = !!(p.mio || v.mio); return x; });
+    if (!r.tipoAtto || (epi.tipo === 'comparsa' || epi.tipo === 'precetto')) r.tipoAtto = epi.tipo || r.tipoAtto;
+  } else if (epi.parti.length) for (const p of r.parti) { const e = epi.parti.find(q => nz(q.nome) === nz(p.nome)); if (e) { for (const k of CAMPI_PARTE) if (!p[k] && e[k]) p[k] = e[k]; if (e.mio) p.mio = true; } }
+  /* per gli altri atti (decreti, sentenze): i dati che seguono il nome della parte */
+  for (const p of r.parti) {
+    if (p.nascita && p.rappresentante) continue;
+    const tk = String(p.nome).trim().split(/\s+/).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), mm = tk.length ? new RegExp(tk.join('\\s+'), 'i').exec(piatto) : null; if (!mm) continue;
+    const d2 = LXEPI.dati(piatto.slice(mm.index + mm[0].length, mm.index + mm[0].length + 420).split(/\b(?:contro|nei\s+confronti|rappresentat\w+\s+e\s+difes\w+)\b/i)[0]);
+    for (const k of ['cf', 'piva', 'nascita', 'indirizzo', 'pec', 'rappresentante']) if (!p[k] && d2[k]) p[k] = d2[k];
+  }
   const mia = r.parti.find(p => p.mio);
   if (mia) { r.assistito = mia.nome; r.posizione = mia.proc === 'altro' ? '' : mia.proc; r.posizioneCerta = !!r.posizione; r.motivo = `nell'atto sei indicato come difensore di ${mia.nome} (${mia.ruoloTesto})`; }
   else if ((r.tipoAtto === 'citazione' || r.tipoAtto === 'ricorso') && r.parti.some(p => p.proc === 'attore')) {
@@ -1911,7 +2071,7 @@ function analizzaAtto(t0, nomeFile, io) {
     else if (r.tipoAtto === 'citazione') r.evento = { tipo: 'citazione', data: r.udienza, ...(r.posizione === 'attore' && r.dataNotifica && r.dataNotifica < r.udienza ? { data2: r.dataNotifica } : {}) };
     else r.evento = { tipo: 'udienza', data: r.udienza };
   }
-  r.peso = { decreto: 5, citazione: 4, ricorso: 3, 'decreto ingiuntivo': 3, ordinanza: 2, verbale: 2, sentenza: 1 }[r.tipoAtto] || 0;
+  r.peso = { decreto: 5, citazione: 4, ricorso: 3, opposizione: 3, appello: 3, 'decreto ingiuntivo': 3, comparsa: 2, ordinanza: 2, verbale: 2, precetto: 1, sentenza: 1 }[r.tipoAtto] || 0;
   return r;
 }
 /* unisce i dati letti da più atti: il primo valore trovato vince, l'atto più importante per primo */
@@ -1935,18 +2095,18 @@ const cognomeAvv = () => { const n = String((profilo() || {}).nome || '').replac
 const ioAtto = () => ({ cognome: cognomeAvv(), oggi: oggi() });
 async function testoDaAtto(nome, dati) {
   let u = dati, n = nome;
-  if (/\.p7m$/i.test(n) || (u[0] === 0x30 && !/\.(pdf|docx|txt)$/i.test(n))) {
+  if (/\.p7m$/i.test(n) || (u[0] === 0x30 && !/\.(pdf|docx|doc|rtf|odt|txt)$/i.test(n))) {
     const dentro = await contenutoP7m(u);
     if (!dentro) throw new Error('busta .p7m non leggibile');
     u = dentro; n = n.replace(/\.p7m$/i, '');
-    if (!/\.(pdf|docx|txt)$/i.test(n)) n += u[0] === 0x25 ? '.pdf' : '.docx';
+    if (!/\.(pdf|docx|doc|rtf|odt|txt)$/i.test(n)) n += u[0] === 0x25 ? '.pdf' : u[0] === 0xD0 ? '.doc' : u[0] === 0x7B ? '.rtf' : '.docx';
   }
   return testoDaFile(new File([u], n));
 }
 async function leggiAtti(elenco) {   /* elenco: [{ nome, dati: Uint8Array }] */
   const list = [], nonLetti = [];
   for (const x of elenco) {
-    try { const t = await testoDaAtto(x.nome, x.dati); const a = analizzaAtto(t, x.nome, ioAtto()); if (a.letto) list.push(a); else nonLetti.push(x.nome + ' (nessun testo: forse è una scansione)'); }
+    try { const t = await testoDaAtto(x.nome, x.dati); const a = analizzaAtto(t, x.nome, ioAtto()); if (a.letto) list.push(a); else nonLetti.push(x.nome + (ocrDisponibile() ? ' (nessun testo riconosciuto)' : ' (nessun testo: è una scansione, si legge dal programma per Windows)')); }
     catch (e) { nonLetti.push(x.nome + ' (' + (e && e.message ? e.message : 'non leggibile') + ')'); }
   }
   return { R: uniscAtti(list), nonLetti, letti: list.length };
@@ -1956,7 +2116,7 @@ async function leggiAttiDaFile(files) {
   for (const f of files) elenco.push({ nome: f.name, dati: new Uint8Array(await f.arrayBuffer()) });
   return leggiAtti(elenco);
 }
-const ESTENSIONI_ATTI = /\.(pdf|docx|p7m|txt)$/i;
+const ESTENSIONI_ATTI = /\.(pdf|docx|doc|rtf|odt|p7m|txt|jpe?g|png)$/i;
 async function attiDaPosta(x, silenzioso) {
   const P = st.posta;
   if (!versioneOk(P.versione, '0.10.0')) { if (!silenzioso) toast('Per leggere gli allegati della PEC aggiorna il programma LexAgenda Posta alla versione 0.10.'); return null; }
@@ -1987,7 +2147,7 @@ function preDaAtti(R, esito) {
   if (R.valore) pre.valore = Number(R.valore.replace(/\./g, '').replace(',', '.')) || '';
   pre.autorita = R.autorita || autoritaDa(R.ufficio) || '';
   if (R.posizione) pre.posizione = R.posizione;
-  if (R.parti.length) pre.parti = R.parti.map(p => ({ ruolo: ruoloParteDaAtto(p, R), genere: generePer(p.nome), nome: p.nome, cf: p.cf || '', indirizzo: p.indirizzo || '', pec: p.pec || '', difensore: p.nome === R.assistito ? '' : p.difensore }));
+  if (R.parti.length) pre.parti = R.parti.map(p => ({ ruolo: ruoloParteDaAtto(p, R), genere: generePer(p.nome), nome: p.nome, cf: p.cf || '', piva: p.piva && p.piva !== p.cf ? p.piva : '', nascita: p.nascita || '', indirizzo: p.indirizzo || '', pec: p.pec || '', rappresentante: p.rappresentante || '', difensore: p.nome === R.assistito ? '' : (p.difensore || ''), difensorePec: p.nome === R.assistito ? '' : (p.difensorePec || '') }));
   pre.rilevate = R.parti;
   if (R.evento) pre.eventoDopo = { ...R.evento, nota: 'Dati letti dagli atti' };
   if (R.rito === 'Lavoro') pre.esenteFeriale = true;
@@ -2044,7 +2204,7 @@ async function completaDaAtti(f) {
   try {
     if (cartellaFascOk(f)) { toast('Leggo i documenti della cartella del fascicolo…'); e = await leggiDocsFascicolo(f); }
     if (!e) {
-      const files = await sceltaFileDa(f, '.pdf,.docx,.p7m,.txt', true); if (!files.length) return;
+      const files = await sceltaFileDa(f, '.pdf,.docx,.doc,.rtf,.odt,.p7m,.txt,.jpg,.jpeg,.png', true); if (!files.length) return;
       toast('Leggo gli atti…'); e = await leggiAttiDaFile(files);
     }
     if (!e.letti) return toast('Non sono riuscito a leggere il testo degli atti' + (e.nonLetti.length ? ': ' + e.nonLetti[0] : '') + '. Se sono scansioni, inserisci i dati a mano.');
@@ -2386,7 +2546,7 @@ function vFascicolo() {
       <div><dt>Avvocato responsabile</dt><dd>${esc(f.avvocato || '—')}</dd></div>
       <div><dt>Collaboratori</dt><dd>${collabDi(f).map(c => esc(nomeCollab(c))).join(', ') || '—'}</dd></div>
       <div><dt>Sospensione feriale</dt><dd>${f.esenteFeriale ? 'Non si applica (materia esente)' : 'Si applica'}</dd></div>
-      ${(f.parti || []).length ? `<div style="grid-column:1/-1"><dt>Parti</dt><dd>${f.parti.map(p => `<div class="parte"><span class="muted">${esc((RUOLI_PARTE.find(r => r[0] === p.ruolo) || [, p.ruolo])[1])}:</span> <b>${esc(p.nome)}</b>${p.cf ? ` · <span class="mono">${esc(p.cf)}</span>` : ''}${p.indirizzo ? ` · ${esc(p.indirizzo)}` : ''}${p.pec ? ` · ${esc(p.pec)}` : ''}${p.difensore ? ` · difensore: ${esc(p.difensore)}` : ''}</div>`).join('')}</dd></div>` : ''}
+      ${(f.parti || []).length ? `<div style="grid-column:1/-1"><dt>Parti</dt><dd>${f.parti.map(p => `<div class="parte"><span class="muted">${esc((RUOLI_PARTE.find(r => r[0] === p.ruolo) || [, p.ruolo])[1])}:</span> <b>${esc(p.nome)}</b>${p.cf ? ` · <span class="mono">${esc(p.cf)}</span>` : ''}${p.piva ? ` · P.IVA <span class="mono">${esc(p.piva)}</span>` : ''}${p.nascita ? ` · nato/a a ${esc(p.nascita)}` : ''}${p.indirizzo ? ` · ${esc(p.indirizzo)}` : ''}${p.rappresentante ? ` · in persona di: ${esc(p.rappresentante)}` : ''}${p.pec ? ` · ${esc(p.pec)}` : ''}${p.difensore ? ` · difensore: ${esc(p.difensore)}${p.difensorePec ? ' (' + esc(p.difensorePec) + ')' : ''}` : ''}</div>`).join('')}</dd></div>` : ''}
       ${haNoteFasc(f) ? `<div style="grid-column:1/-1"><dt>Note</dt><dd>${noteFascicolo(f) ? esc(noteFascicolo(f)) + ' ' : ''}${noteDiFascicolo(f.id).length ? `<button class="linkish" data-a="vedi-note-f" data-id="${f.id}">📝 Note sulle udienze (${noteDiFascicolo(f.id).length})</button>` : ''}</dd></div>` : ''}
     </dl>
       <div class="fz-az">${canWrite ? `<button class="linkish" data-a="modifica" data-id="${f.id}">Modifica</button>` : ''}<button class="linkish" data-a="pdf-fascicolo" data-id="${f.id}">Scheda PDF</button><button class="linkish" data-a="share-fascicolo" data-id="${f.id}">Condividi</button>${collabDi(f).length ? `<button class="linkish" data-a="cl-manuale" data-id="${f.id}" data-w>Avvisa i collaboratori</button>` : ''}</div>
@@ -3278,14 +3438,59 @@ function fascMaiuscolo(o) {
   return x;
 }
 /* ogni scrittura nei fascicoli passa da qui: cliente e controparte sempre in maiuscolo */
+const SINC_COLL = new Set(['fascicoli', 'eventi', 'scadenze', 'calcoli', 'anticipazioni', 'fatture', 'atti', 'mediazioni', 'noteMobile', 'posta']);
+let dbGrezzo = null;   // archivio senza ritocchi: lo usa la sincronizzazione per scrivere le voci arrivate dagli altri computer con la loro ora
 function dbConMaiuscole(d) {
+  dbGrezzo = d;
   const copia = (o, sopra) => new Proxy({}, { get: (_, k) => k in sopra ? sopra[k] : (typeof o[k] === 'function' ? o[k].bind(o) : o[k]), has: (_, k) => k in sopra || k in o });
-  const docF = ref => copia(ref, { set: (o, ...r) => ref.set(fascMaiuscolo(o), ...r), update: (o, ...r) => ref.update(fascMaiuscolo(o), ...r) });
+  /* cliente e controparte in maiuscolo; su ogni voce l'ora dell'ultima modifica (_m), per la sincronizzazione tra i computer */
+  const prep = (c, o) => { let x = c === 'fascicoli' ? fascMaiuscolo(o) : o; if (x && typeof x === 'object' && !Array.isArray(x) && !('_m' in x)) x = { ...x, _m: Date.now() }; return x; };
+  const docF = (c, ref) => copia(ref, { set: (o, ...r) => ref.set(prep(c, o), ...r), update: (o, ...r) => ref.update(prep(c, o), ...r) });
   return copia(d, {
-    doc: (p, ...r) => { const ref = d.doc(p, ...r); return /^fascicoli\/[^/]+$/.test(String(p)) ? docF(ref) : ref; },
-    collection: (p, ...r) => { const c = d.collection(p, ...r); if (p !== 'fascicoli') return c; return copia(c, { add: (o, ...r2) => c.add(fascMaiuscolo(o), ...r2), doc: (...a) => docF(c.doc(...a)) }); }
+    doc: (p, ...r) => { const ref = d.doc(p, ...r), m = /^([A-Za-z]+)\/[^/]+$/.exec(String(p)); return m && SINC_COLL.has(m[1]) ? docF(m[1], ref) : ref; },
+    collection: (p, ...r) => { const c = d.collection(p, ...r); if (!SINC_COLL.has(p)) return c; return copia(c, { add: (o, ...r2) => c.add(prep(p, o), ...r2), doc: (...a) => docF(p, c.doc(...a)) }); }
   });
 }
+/* ---------- sincronizzazione tra i computer dello studio ----------
+   Tutti i computer leggono e scrivono lo stesso file «LexAgenda - dati.json» nella cartella sincronizzata (Google Drive, OneDrive…).
+   Ogni voce porta l'ora dell'ultima modifica (_m). A ogni giro si legge il file, si uniscono le voci una per una
+   (vince la modifica più recente; le eliminazioni si riconoscono dal confronto con l'ultimo stato unito, la «base») e si riscrive il file unito.
+   LXSINC.unisci(locale, remoto, base, opz) è pura: non tocca l'archivio. */
+const LXSINC = (() => {
+  const stabile = o => { if (Array.isArray(o)) return '[' + o.map(stabile).join(',') + ']'; if (o && typeof o === 'object') return '{' + Object.keys(o).filter(k => k !== '_m' && o[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + stabile(o[k])).join(',') + '}'; return JSON.stringify(o === undefined ? null : o); };
+  /* locale, remoto: { collezione: [voci con id] } · base: { t: ms dell'ultima unione, ids: { collezione: [id] } } oppure null (prima volta)
+     opz: { salvatoRemoto: ms, salvatoLocale: ms } per le voci vecchie senza ora di modifica */
+  function unisci(locale, remoto, base, opz = {}) {
+    const out = { unito: {}, scrivi: [], elimina: [], daSalvare: false, n: { nuove: 0, aggiornate: 0, eliminate: 0 }, ids: {} };
+    const tBase = base && base.t ? base.t : 0;
+    const collezioni = [...new Set([...Object.keys(locale || {}), ...Object.keys(remoto || {})])];
+    for (const c of collezioni) {
+      const L = new Map(((locale || {})[c] || []).filter(x => x && x.id).map(x => [x.id, x])), R = new Map(((remoto || {})[c] || []).filter(x => x && x.id).map(x => [x.id, x]));
+      const noti = base && base.ids && base.ids[c] ? new Set(base.ids[c]) : null, U = [];
+      for (const [id, l] of L) {
+        const r = R.get(id);
+        if (r) {
+          const ml = l._m || 0, mr = r._m || 0;
+          if (mr > ml) { U.push(r); out.scrivi.push({ c, id, dati: r }); out.n.aggiornate++; }
+          else if (ml > mr) { U.push(l); out.daSalvare = true; }
+          else if (!ml && stabile(l) !== stabile(r)) {
+            /* modifiche fatte prima che esistesse la sincronizzazione: vale il salvataggio più recente */
+            if ((opz.salvatoRemoto || 0) > (opz.salvatoLocale || 0)) { U.push(r); out.scrivi.push({ c, id, dati: r }); out.n.aggiornate++; } else { U.push(l); out.daSalvare = true; }
+          } else U.push(l);
+        } else if (noti && noti.has(id) && (l._m || 0) <= tBase) { out.elimina.push({ c, id }); out.n.eliminate++; }   // eliminata sull'altro computer
+        else { U.push(l); out.daSalvare = true; }                                                                      // nuova qui (o modificata qui dopo l'eliminazione altrove)
+      }
+      for (const [id, r] of R) {
+        if (L.has(id)) continue;
+        if (noti && noti.has(id) && (r._m || 0) <= tBase) { out.daSalvare = true; continue; }                           // eliminata qui: va tolta dal file
+        U.push(r); out.scrivi.push({ c, id, dati: r }); out.n.nuove++;
+      }
+      out.unito[c] = U; out.ids[c] = U.map(x => x.id);
+    }
+    return out;
+  }
+  return { unisci, stabile };
+})();
 /* ---------- riepilogo di un fascicolo scritto come «Etichetta: valore» (Titolo:, Cliente:, Controparte:, Giudice:, R.G.: …) ----------
    Da qui si prendono solo i dati essenziali del fascicolo (cliente e controparte per nome, ufficio, RG, giudice, rito, posizione);
    tutto il resto (codici fiscali, indirizzi, difensori, valore, procedimenti collegati, cartella…) va nelle note.
@@ -3964,11 +4169,13 @@ function formFascicolo(f) {
   $('#ff-autorita').addEventListener('change', () => { autManuale = true; });
   $('#ff-ufficio').addEventListener('input', e => { if (!autManuale) { const a = autoritaDa(e.target.value); if (a) $('#ff-autorita').value = a; } });
   let parti = (f.parti && f.parti.length ? f.parti : [{ ruolo: 'assistito', nome: f.cliente || '' }, { ruolo: 'controparte', nome: f.controparte || '' }]).map(p => ({ ruolo: 'assistito', genere: generePer(p.nome), nome: '', cf: '', indirizzo: '', pec: '', difensore: '', ...p }));
-  const leggiParti = () => { document.querySelectorAll('#ff-parti .ff-parte').forEach((r, i) => { const q = k => r.querySelector(`[data-p="${k}"]`).value.trim(); parti[i] = { ruolo: q('ruolo'), genere: q('genere'), nome: q('nome'), cf: q('cf'), indirizzo: q('indirizzo'), pec: q('pec'), difensore: q('difensore') }; }); };
+  const leggiParti = () => { document.querySelectorAll('#ff-parti .ff-parte').forEach((r, i) => { const q = k => r.querySelector(`[data-p="${k}"]`).value.trim(); parti[i] = { ruolo: q('ruolo'), genere: q('genere'), nome: q('nome'), cf: q('cf'), piva: q('piva'), nascita: q('nascita'), indirizzo: q('indirizzo'), pec: q('pec'), rappresentante: q('rappresentante'), difensore: q('difensore'), difensorePec: q('difensorePec') }; }); };
   const disegnaParti = () => { $('#ff-parti').innerHTML = parti.map((p, i) => `<div class="ff-parte">
       <div class="grid3"><select data-p="ruolo" aria-label="Ruolo">${RUOLI_PARTE.map(([k, l]) => `<option value="${k}" ${p.ruolo === k ? 'selected' : ''}>${l}</option>`).join('')}</select><select data-p="genere" aria-label="Tipo">${[['m', 'persona (m)'], ['f', 'persona (f)'], ['soc', 'società o ente'], ['cond', 'condominio']].map(([k, l]) => `<option value="${k}" ${p.genere === k ? 'selected' : ''}>${l}</option>`).join('')}</select><button type="button" class="btn sm ghost" data-rm="${i}">Rimuovi</button></div>
       <div class="grid2"><input type="text" data-p="nome" value="${esc(p.nome)}" placeholder="Nome e cognome o denominazione" aria-label="Nome"><input type="text" data-p="cf" class="mono" value="${esc(p.cf)}" placeholder="C.F. / P. IVA" aria-label="Codice fiscale"></div>
-      <div class="grid3"><input type="text" data-p="indirizzo" value="${esc(p.indirizzo)}" placeholder="Residenza o sede" aria-label="Indirizzo"><input type="text" data-p="pec" value="${esc(p.pec)}" placeholder="PEC" aria-label="PEC"><input type="text" data-p="difensore" value="${esc(p.difensore)}" placeholder="Difensore" aria-label="Difensore"></div></div>`).join('');
+      <div class="grid3"><input type="text" data-p="indirizzo" value="${esc(p.indirizzo)}" placeholder="Residenza o sede" aria-label="Indirizzo"><input type="text" data-p="nascita" value="${esc(p.nascita || '')}" placeholder="Luogo e data di nascita" aria-label="Nascita"><input type="text" data-p="piva" class="mono" value="${esc(p.piva || '')}" placeholder="P. IVA (se diversa dal C.F.)" aria-label="Partita IVA"></div>
+      <div class="grid2"><input type="text" data-p="rappresentante" value="${esc(p.rappresentante || '')}" placeholder="In persona di (amministratore, legale rappresentante…)" aria-label="Rappresentante"><input type="text" data-p="pec" value="${esc(p.pec)}" placeholder="PEC o email" aria-label="PEC"></div>
+      <div class="grid2"><input type="text" data-p="difensore" value="${esc(p.difensore)}" placeholder="Difensore" aria-label="Difensore"><input type="text" data-p="difensorePec" value="${esc(p.difensorePec || '')}" placeholder="PEC del difensore" aria-label="PEC del difensore"></div></div>`).join('');
     document.querySelectorAll('#ff-parti [data-rm]').forEach(b => b.addEventListener('click', () => { leggiParti(); parti.splice(Number(b.dataset.rm), 1); disegnaParti(); }));
     document.querySelectorAll('#ff-parti [data-p="nome"]').forEach(inp => inp.addEventListener('change', e => { const sel = e.target.closest('.ff-parte').querySelector('[data-p="genere"]'); if (sel && !e.target.dataset.toccato) sel.value = generePer(e.target.value); }));
   };
@@ -3984,7 +4191,7 @@ function formFascicolo(f) {
   const esito = t => { const e = $('#ff-atti-esito'); if (e) e.textContent = t || ''; };
   esito(f.avvisoAtti);
   $('#ff-atti').addEventListener('click', async () => {
-    const files = await sceltaFileDa(f, '.pdf,.docx,.p7m,.txt', true); if (!files.length) return;
+    const files = await sceltaFileDa(f, '.pdf,.docx,.doc,.rtf,.odt,.p7m,.txt,.jpg,.jpeg,.png', true); if (!files.length) return;
     esito('Leggo gli atti…');
     try {
       const e = await leggiAttiDaFile(files);
@@ -4332,16 +4539,130 @@ function dataItaliana(t) {
   m = new RegExp('(\\d{1,2})\\s*(?:°|º)?\\s+(' + MESI_IT.join('|') + ')\\s+(\\d{4})', 'i').exec(t);
   return m ? `${m[3]}-${String(MESI_IT.indexOf(m[2].toLowerCase()) + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}` : '';
 }
+/* ---------- testo dei documenti: PDF, Word (.docx e .doc), OpenDocument (.odt), RTF, testo, email ----------
+   Il tipo si riconosce dal contenuto del file, non solo dal nome. */
+const XML_ENT = s => s.replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d)).replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+function testoDocxXml(xml) {
+  return XML_ENT(String(xml)
+    .replace(/<mc:Fallback\b[\s\S]*?<\/mc:Fallback>/g, '')           // caselle di testo: il contenuto è già nella parte principale
+    .replace(/<w:del\b[\s\S]*?<\/w:del>/g, '').replace(/<w:delText\b[\s\S]*?<\/w:delText>/g, '')   // testo eliminato con le revisioni
+    .replace(/<w:instrText\b[\s\S]*?<\/w:instrText>/g, '')
+    .replace(/<\/w:p>/g, '\n').replace(/<w:(?:br|cr)\b[^>]*\/>/g, '\n').replace(/<\/w:tc>/g, ' ').replace(/<w:tab\b[^>]*\/>/g, ' ').replace(/<w:noBreakHyphen\b[^>]*\/>/g, '-')
+    .replace(/<[^>]+>/g, '')).replace(/[ \t\u00a0]+/g, ' ');
+}
+function testoOdtXml(xml) {
+  return XML_ENT(String(xml).replace(/<text:(?:tracked-changes)\b[\s\S]*?<\/text:tracked-changes>/g, '').replace(/<\/text:(?:p|h)>/g, '\n').replace(/<text:line-break\b[^>]*\/>/g, '\n').replace(/<text:(?:tab|s)\b[^>]*\/>/g, ' ').replace(/<[^>]+>/g, '')).replace(/[ \t\u00a0]+/g, ' ');
+}
+const CP1252 = (() => { try { return new TextDecoder('windows-1252'); } catch (e) { return new TextDecoder('latin1'); } })();
+function testoRtf(buf) {
+  const s = CP1252.decode(buf); let out = '', i = 0, salta = 0; const pila = []; let muto = false;
+  const DEST = /^(?:fonttbl|colortbl|stylesheet|info|pict|object|header[lrf]?|footer[lrf]?|footnote|themedata|colorschememapping|latentstyles|datastore|generator|xmlnstbl|listtable|listoverridetable|rsidtbl|pgdsctbl|mmathPr|fldinst|wgrffmtfilter|panose|falt|operator|author|title|company|template|bkmkstart|bkmkend|shpinst|nonshppict)$/;
+  while (i < s.length) {
+    const c = s[i];
+    if (c === '{') { pila.push(muto); i++; continue; }
+    if (c === '}') { muto = pila.length ? pila.pop() : false; i++; continue; }
+    if (c === '\\') {
+      const n = s[i + 1];
+      if (n === "'") { const h = parseInt(s.substr(i + 2, 2), 16); i += 4; if (salta) { salta--; continue; } if (!muto && !isNaN(h)) out += CP1252.decode(new Uint8Array([h])); continue; }
+      if (n === '\\' || n === '{' || n === '}') { if (!muto) out += n; i += 2; continue; }
+      if (n === '*') { muto = true; i += 2; continue; }
+      if (n === '~') { if (!muto) out += ' '; i += 2; continue; }
+      if (n === '_') { if (!muto) out += '-'; i += 2; continue; }
+      if (n === '\n' || n === '\r') { if (!muto) out += '\n'; i += 2; continue; }
+      const m = /^\\([a-zA-Z]+)(-?\d+)? ?/.exec(s.slice(i, i + 40));
+      if (!m) { i += 2; continue; }
+      i += m[0].length; const w = m[1], num = m[2] !== undefined ? +m[2] : null;
+      if (DEST.test(w)) { muto = true; continue; }
+      if (muto) continue;
+      if (w === 'par' || w === 'line' || w === 'sect' || w === 'page' || w === 'row') out += '\n';
+      else if (w === 'tab' || w === 'cell') out += ' ';
+      else if (w === 'u' && num !== null) { out += String.fromCharCode(num < 0 ? num + 65536 : num); salta = 1; }
+      else if (w === 'emdash') out += '—'; else if (w === 'endash') out += '–';
+      else if (w === 'lquote' || w === 'rquote') out += '’'; else if (w === 'ldblquote') out += '“'; else if (w === 'rdblquote') out += '”';
+      else if (w === 'bullet') out += '•';
+      continue;
+    }
+    if (c === '\r' || c === '\n') { i++; continue; }
+    if (salta) { salta--; i++; continue; }
+    if (!muto) out += c;
+    i++;
+  }
+  return out.replace(/[ \t]+/g, ' ');
+}
+/* Word 97-2003 (.doc): il testo sta nel file a 8 bit o in UTF-16; si prendono i brani leggibili più lunghi */
+function testoDoc(buf) {
+  const ok8 = b => b === 13 || b === 9 || b === 11 || (b >= 32 && b < 127) || b >= 0xA0 || (b >= 0x82 && b <= 0x9C && b !== 0x8D && b !== 0x8F && b !== 0x90);
+  const ok16 = c => c === 13 || c === 9 || c === 11 || (c >= 32 && c < 127) || (c >= 0xA0 && c <= 0x24F) || (c >= 0x2010 && c <= 0x2026) || c === 0x20AC;
+  const brani8 = [], brani16 = []; let i = 0;
+  while (i < buf.length) { if (ok8(buf[i])) { let j = i; while (j < buf.length && ok8(buf[j])) j++; if (j - i >= 40) brani8.push(CP1252.decode(buf.subarray(i, j))); i = j; } else i++; }
+  for (const off of [0, 1]) {
+    i = off;
+    while (i + 1 < buf.length) { const c = buf[i] | (buf[i + 1] << 8); if (ok16(c)) { let j = i, s = ''; while (j + 1 < buf.length) { const d = buf[j] | (buf[j + 1] << 8); if (!ok16(d)) break; s += String.fromCharCode(d); j += 2; } if (s.length >= 40) brani16.push(s); i = j; } else i += 2; }
+  }
+  const buono = s => { const l = (s.match(/[A-Za-zÀ-ÿ]/g) || []).length, sp = (s.match(/ /g) || []).length; return l / s.length > 0.55 && sp / s.length > 0.08 && sp / s.length < 0.4; };
+  const a = brani8.filter(buono), b = brani16.filter(buono), la = a.join('').length, lb = b.join('').length;
+  const t = (lb >= la ? b : a).join('\n').replace(/\r/g, '\n').replace(/\x0b/g, '\n').replace(/[ \t]+/g, ' ');
+  if (t.length < 60) throw new Error('Documento Word (.doc) non leggibile: salvalo come .docx o PDF');
+  return t;
+}
+function testoEml(buf) {
+  let s = new TextDecoder('utf-8').decode(buf);
+  const p = /\r?\n\r?\n/.exec(s); const corpo = p ? s.slice(p.index) : s;
+  let t = corpo.replace(/=\r?\n/g, '').replace(/=([0-9A-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+  try { t = decodeURIComponent(escape(t)); } catch (e) {}
+  const og = /^Subject:\s*(.+)$/im.exec(s);
+  return (og ? 'Oggetto: ' + og[1] + '\n' : '') + t.replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/[ \t]+/g, ' ');
+}
+/* ---------- atti scansionati: riconoscimento del testo (OCR) con il motore di Windows, tramite il programma ---------- */
+const ocrDisponibile = () => !!(window.LEXAGENDA_DESKTOP && typeof mcp !== 'undefined' && mcp);
+const b64Di = u => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+async function ocrImmagini(b64) {
+  const out = [];
+  for (let i = 0; i < b64.length; i += 3) { const r = (await mcp.callTool(SRV, 'ocr_immagini', { immagini: b64.slice(i, i + 3) }, { cache: false })).payload || {}; out.push(...(r.testi || [])); }
+  return out;
+}
+/* le pagine del PDF si disegnano come immagini (circa 200 punti per pollice) e si leggono con l'OCR */
+async function ocrPdf(dati, maxPag = 12) {
+  const lib = await caricaPdfjs();
+  const doc = await lib.getDocument({ data: dati.slice(), isEvalSupported: false, disableFontFace: true }).promise;
+  const n = Math.min(maxPag, doc.numPages), img = [];
+  for (let i = 1; i <= n; i++) {
+    const pag = await doc.getPage(i), v0 = pag.getViewport({ scale: 1 }), vp = pag.getViewport({ scale: Math.max(1, Math.min(3, 1650 / Math.max(1, v0.width))) });
+    const cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+    const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+    await pag.render({ canvasContext: cx, viewport: vp }).promise;
+    img.push(cv.toDataURL('image/jpeg', 0.85).split(',')[1]); cv.width = cv.height = 0;
+  }
+  try { doc.destroy(); } catch (e) {}
+  return (await ocrImmagini(img)).join('\n\n');
+}
+const lettereDi = t => (String(t || '').match(/[A-Za-zÀ-ÿ]/g) || []).length;
+/* testo del PDF; se è una scansione (poco o nessun testo) si prova con l'OCR */
+async function testoPdfConOcr(buf, pagine) {
+  const t = await testoPdf(buf, pagine);
+  if (lettereDi(t) >= 200 || !ocrDisponibile()) return t;
+  try { const o = await ocrPdf(buf); return lettereDi(o) > lettereDi(t) ? o : t; }
+  catch (e) { if (lettereDi(t) >= 20) return t; throw new Error('PDF scansionato: ' + String((e && e.message) || 'riconoscimento del testo non riuscito')); }
+}
 async function testoDaFile(file) {
   const buf = new Uint8Array(await file.arrayBuffer()), nome = file.name || '';
-  if (/\.pdf$/i.test(nome) || file.type === 'application/pdf') return testoPdf(buf, 6);
-  if (/\.docx$/i.test(nome)) {
-    const voci = await leggiZip(buf), d = voci.find(v => /(^|\/)word\/document\.xml$/i.test(v.nome));
-    if (!d) throw new Error('Documento Word non leggibile');
-    return new TextDecoder('utf-8').decode(d.dati).replace(/<\/w:p>/g, '\n').replace(/<w:tab\/>/g, ' ').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+  const pdf = buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44 && buf[3] === 0x46, zip = buf[0] === 0x50 && buf[1] === 0x4B, ole = buf[0] === 0xD0 && buf[1] === 0xCF && buf[2] === 0x11 && buf[3] === 0xE0, rtf = buf[0] === 0x7B && buf[1] === 0x5C && buf[2] === 0x72 && buf[3] === 0x74;
+  if (pdf || (!zip && !ole && !rtf && (/\.pdf$/i.test(nome) || file.type === 'application/pdf'))) return testoPdfConOcr(buf, 40);
+  if (zip) {
+    const voci = await leggiZip(buf), dec = new TextDecoder('utf-8');
+    const d = voci.find(v => /(^|\/)word\/document\.xml$/i.test(v.nome));
+    if (d) { const note = voci.filter(v => /(^|\/)word\/(?:footnotes|endnotes)\.xml$/i.test(v.nome)).map(v => testoDocxXml(dec.decode(v.dati))).join('\n'); return testoDocxXml(dec.decode(d.dati)) + (note.trim() ? '\n' + note : ''); }
+    const o = voci.find(v => /^content\.xml$/i.test(v.nome));
+    if (o) return testoOdtXml(dec.decode(o.dati));
+    throw new Error('Documento non leggibile: usa PDF, Word (.docx, .doc), .odt, .rtf o testo.');
   }
-  if (/\.(txt|eml|html?|rtf)$/i.test(nome)) return new TextDecoder('utf-8').decode(buf).replace(/<[^>]+>/g, ' ');
-  throw new Error('Formato non supportato: usa PDF, Word (.docx) o testo.');
+  if (rtf) return testoRtf(buf);
+  /* fotografia o scansione dell'atto (PNG, JPEG) */
+  if ((buf[0] === 0x89 && buf[1] === 0x50) || (buf[0] === 0xFF && buf[1] === 0xD8)) { if (!ocrDisponibile()) throw new Error('Le immagini si leggono solo dal programma per Windows (riconoscimento del testo).'); return (await ocrImmagini([b64Di(buf)])).join('\n'); }
+  if (ole) return testoDoc(buf);
+  if (/\.eml$/i.test(nome)) return testoEml(buf);
+  if (/\.(txt|html?|csv|md)$/i.test(nome) || !nome) { let t = new TextDecoder('utf-8').decode(buf); if (/\uFFFD/.test(t.slice(0, 4000))) t = CP1252.decode(buf); return t.replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' '); }
+  throw new Error('Formato non supportato: usa PDF, Word (.docx, .doc), .odt, .rtf o testo.');
 }
 function analizzaDocMediazione(t0, nomeFile) {
   const t = String(t0 || '').replace(/\r/g, '').replace(/[ \t]+/g, ' ');
@@ -4389,7 +4710,7 @@ function analizzaDocMediazione(t0, nomeFile) {
   return r;
 }
 function caricaDocMediazione(fid) {
-  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.pdf,.docx,.txt,.eml,.html,.htm,application/pdf'; inp.style.display = 'none'; document.body.appendChild(inp);
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.pdf,.docx,.doc,.rtf,.odt,.txt,.eml,.html,.htm,application/pdf'; inp.style.display = 'none'; document.body.appendChild(inp);
   inp.addEventListener('change', async () => {
     const file = inp.files && inp.files[0]; inp.remove(); if (!file) return;
     toast('Leggo il documento…');
@@ -7082,7 +7403,7 @@ async function testoPdf(dati, pagine = 3) {
     const c = await pag.getTextContent();
     // testo + valori dei campi compilabili (moduli PDF): pdf.js non li include nel testo
     const voci = [];
-    for (const it of c.items) if (it.str && it.transform) voci.push({ x: it.transform[4], y: it.transform[5], s: it.str });
+    for (const it of c.items) if (it.str && it.transform) voci.push({ x: it.transform[4], y: it.transform[5], s: it.str, l: it.width || 0 });
     try {
       for (const a of await pag.getAnnotations()) {
         if (a.subtype !== 'Widget' || !a.rect) continue;
@@ -7097,7 +7418,8 @@ async function testoPdf(dati, pagine = 3) {
     const righe = [];
     for (const v of voci) { const r = righe.find(r => Math.abs(r.y - v.y) <= 4); if (r) r.v.push(v); else righe.push({ y: v.y, v: [v] }); }
     righe.sort((a, b) => b.y - a.y);
-    for (const r of righe) { r.v.sort((a, b) => a.x - b.x); t += r.v.map(v => v.s).join(' ') + '\n'; }
+    /* i pezzi di una stessa parola (lettere spaziate, crenatura) si riuniscono: lo spazio si mette solo dove c'è davvero */
+    for (const r of righe) { r.v.sort((a, b) => a.x - b.x); let riga = '', fine = null; for (const v of r.v) { const stacco = fine === null ? 0 : v.x - fine; riga += (fine === null || (!v.w && v.l && stacco <= 1.2 && !/^\s/.test(v.s) && !/\s$/.test(riga)) ? '' : ' ') + v.s; fine = v.l ? v.x + v.l : null; if (!v.l) fine = null, riga += ' '; } t += riga.replace(/ {2,}/g, ' ').trim() + '\n'; }
     t += '\n';
   }
   try { doc.destroy(); } catch (e) {}
@@ -7583,32 +7905,94 @@ function pianificaBackup() {
 }
 /* Nel programma per Windows il file per il telefono lo aggiorna il programma stesso, anche quando il browser ha chiesto di nuovo il permesso sulla cartella. */
 const salvaViaProgramma = () => !!(window.LEXAGENDA_DESKTOP && FS.nome && FS.stato !== 'nessuna' && !!mcp && window.claude && window.claude.locale);
-async function salvaBackup(manuale) {
-  if (FS.stato !== 'ok' && !salvaViaProgramma()) return manuale && toast('Collega prima una cartella');
-  const dati = istantanea(), firma = JSON.stringify(dati.collezioni) + JSON.stringify(dati.impostazioni);
-  if (!manuale && firma === backupFirma) return;
+/* ---- sincronizzazione: prima di salvare si legge il file (aggiornato anche dagli altri computer) e si uniscono le voci ---- */
+let sincroInCorso = false, sincroRipeti = false, sincroImpronta = '', sincroRemoto = null;
+const T_AVVIO_SINC = Date.now();
+const sincBase = () => { try { const b = JSON.parse(lsGet('lexagenda.sinc.base') || 'null'); return b && b.ids ? b : null; } catch (e) { return null; } };
+const sincPronta = () => !!(st.ready.f && st.ready.e && st.ready.s && st.ready.p && Date.now() - T_AVVIO_SINC > 6000);
+const firmaDati = d => JSON.stringify(d.collezioni) + JSON.stringify(d.impostazioni);
+async function leggiDatiRemoti() {   /* { testo, impronta } · { invariato } · { assente } · null se non si può leggere */
   if (FS.stato !== 'ok') {
-    try {
-      await mcp.callTool(SRV, 'salva_dati_studio', { testo: JSON.stringify(dati, null, 1), cartella: FS.nome, modo: FS.modo, ...(FS.radice ? { radice: FS.radice } : {}) }, { cache: false });
-      backupFirma = firma; FS.ultimoBackup = new Date().toISOString(); lsSet('lexagenda.backup.ultimo', FS.ultimoBackup); FS.sincErr = '';
-      if (manuale) { toast('Dati salvati nella cartella'); } render(); return;
-    } catch (e) { FS.sincErr = String((e && e.message) || 'errore'); render(); if (manuale) toast('Salvataggio non riuscito: ' + FS.sincErr); return; }
+    try { return (await mcp.callTool(SRV, 'leggi_dati_studio', { cartella: FS.nome, modo: FS.modo, ...(FS.radice ? { radice: FS.radice } : {}), ...(sincroImpronta && sincroRemoto ? { se_diverso_da: sincroImpronta } : {}) }, { cache: false })).payload || null; } catch (e) { return null; }
   }
-  if (FS.handle && SOLA.has(FS.handle)) return manuale && toast('La cartella dello studio è aperta in sola lettura: qui i dati non si possono salvare');
-  try {
-    const testo = JSON.stringify(dati, null, 1);
-    const dd = await dataDir();
-    await scriviFile(dd, 'LexAgenda - dati.json', testo);
-    await scriviFile(dd, `Backup/LexAgenda ${oggi()}.json`, testo);
-    backupFirma = firma; FS.ultimoBackup = new Date().toISOString(); lsSet('lexagenda.backup.ultimo', FS.ultimoBackup);
-    if (manuale) { toast('Dati salvati nella cartella'); render(); }
-  } catch (e) { if (e.name === 'NotAllowedError') { FS.stato = 'permesso'; render(); } if (manuale) toast('Salvataggio non riuscito: ' + (e.message || e.name)); }
+  try { const f = await (await (await dataDir()).getFileHandle('LexAgenda - dati.json')).getFile(), imp = f.lastModified + ':' + f.size; if (sincroImpronta && sincroRemoto && imp === sincroImpronta) return { invariato: true, impronta: imp }; return { testo: await f.text(), impronta: imp }; }
+  catch (e) { return e && e.name === 'NotFoundError' ? { assente: true } : null; }
 }
+/* unisce nell'archivio le voci degli altri computer; in «dati» mette lo stato unito. Ritorna { scrivere, u } */
+async function unisciConRemoto(dati, r) {
+  if (!r || r.assente || (!r.invariato && typeof r.testo !== 'string')) return { scrivere: true };
+  let remoto = sincroRemoto;
+  if (!r.invariato) {
+    try { remoto = JSON.parse(r.testo); } catch (e) { return { scrivere: false, attesa: true }; }   // file a metà (la cartella lo sta ancora sincronizzando): si riprova al prossimo giro
+    if (!remoto || remoto.app !== 'LexAgenda' || !remoto.collezioni) return { scrivere: false, attesa: true };
+    sincroRemoto = remoto; sincroImpronta = r.impronta || '';
+  }
+  if (!remoto) return { scrivere: true };
+  const opz = { salvatoRemoto: Date.parse(remoto.salvato || '') || 0, salvatoLocale: Date.parse(lsGet('lexagenda.backup.ultimo') || '') || 0 };
+  let u = LXSINC.unisci(dati.collezioni, remoto.collezioni, sincBase(), opz);
+  /* prudenza: se sembra che siano sparite molte voci (file sostituito, archivio non ancora caricato) non si elimina nulla: si uniscono soltanto */
+  const tot = Object.values(dati.collezioni).reduce((n, l) => n + l.length, 0), totR = Object.values(remoto.collezioni).reduce((n, l) => n + (l || []).length, 0);
+  const tolte = totR - Object.keys(u.unito).reduce((n, c) => n + u.unito[c].filter(x => (remoto.collezioni[c] || []).some(y => y.id === x.id)).length, 0);
+  if ((u.elimina.length > 15 && u.elimina.length > tot * 0.25) || (tolte > 15 && tolte > totR * 0.25)) u = LXSINC.unisci(dati.collezioni, remoto.collezioni, null, opz);
+  for (const w of u.scrivi) { const { id, ...resto } = w.dati; await dbGrezzo.doc(`${w.c}/${w.id}`).set({ ...resto, _m: w.dati._m || 0 }); }
+  for (const e of u.elimina) await dbGrezzo.doc(`${e.c}/${e.id}`).delete();
+  dati.collezioni = u.unito;
+  return { scrivere: u.daSalvare, u };
+}
+async function salvaBackup(manuale, controllo) {
+  if (FS.stato !== 'ok' && !salvaViaProgramma()) return manuale && toast('Collega prima una cartella');
+  if (FS.stato === 'ok' && FS.handle && SOLA.has(FS.handle) && !salvaViaProgramma()) return manuale && toast('La cartella dello studio è aperta in sola lettura: qui i dati non si possono salvare');
+  if (!sincPronta()) { if (manuale) toast('Sto ancora caricando i dati: riprova tra qualche secondo'); else setTimeout(pianificaBackup, 7000); return; }
+  if (sincroInCorso) { sincroRipeti = true; return; }
+  const dati = istantanea(), firma0 = firmaDati(dati);
+  if (!manuale && !controllo && firma0 === backupFirma) return;
+  sincroInCorso = true;
+  try {
+    const tInizio = Date.now(), viaProgramma = FS.stato !== 'ok';
+    const r = await leggiDatiRemoti();
+    if (r && r.invariato && firma0 === backupFirma && !manuale) return;
+    let e;
+    try { e = await unisciConRemoto(dati, r); } catch (err) { FS.sincErr = 'sincronizzazione non riuscita: ' + String((err && err.message) || err); render(); return; }
+    if (e.attesa) return;
+    if (e.scrivere || manuale) {
+      const testo = JSON.stringify(dati, null, 1);
+      if (viaProgramma) {
+        try { const p = (await mcp.callTool(SRV, 'salva_dati_studio', { testo, cartella: FS.nome, modo: FS.modo, ...(FS.radice ? { radice: FS.radice } : {}) }, { cache: false })).payload || {}; sincroImpronta = p.impronta || ''; FS.sincErr = ''; }
+        catch (err) { FS.sincErr = String((err && err.message) || 'errore'); render(); if (manuale) toast('Salvataggio non riuscito: ' + FS.sincErr); return; }
+      } else {
+        try {
+          const dd = await dataDir();
+          await scriviFile(dd, 'LexAgenda - dati.json', testo);
+          await scriviFile(dd, `Backup/LexAgenda ${oggi()}.json`, testo);
+          try { const f = await (await dd.getFileHandle('LexAgenda - dati.json')).getFile(); sincroImpronta = f.lastModified + ':' + f.size; } catch (e2) { sincroImpronta = ''; }
+        } catch (err) { if (err.name === 'NotAllowedError') { FS.stato = 'permesso'; render(); } if (manuale) toast('Salvataggio non riuscito: ' + (err.message || err.name)); return; }
+      }
+      sincroRemoto = sincroImpronta ? dati : null;
+      FS.ultimoBackup = new Date().toISOString(); lsSet('lexagenda.backup.ultimo', FS.ultimoBackup);
+    }
+    backupFirma = firma0;
+    if (e.u) {
+      lsSet('lexagenda.sinc.base', JSON.stringify({ t: tInizio, ids: e.u.ids }));
+      FS.ultimaSinc = new Date().toISOString();
+      const n = e.u.n, pezzi = [n.nuove ? (n.nuove === 1 ? '1 voce nuova' : n.nuove + ' voci nuove') : '', n.aggiornate ? (n.aggiornate === 1 ? '1 aggiornata' : n.aggiornate + ' aggiornate') : '', n.eliminate ? (n.eliminate === 1 ? '1 eliminata' : n.eliminate + ' eliminate') : ''].filter(Boolean);
+      if (pezzi.length) toast('Sincronizzato con gli altri computer: ' + pezzi.join(', '));
+      else if (manuale) toast('Dati sincronizzati e salvati nella cartella');
+    } else if (manuale) toast('Dati salvati nella cartella');
+    if (manuale || (e.u && (e.u.scrivi.length || e.u.elimina.length))) render();
+  } finally { sincroInCorso = false; if (sincroRipeti) { sincroRipeti = false; pianificaBackup(); } }
+}
+/* controllo periodico: le modifiche fatte sugli altri computer arrivano anche senza toccare nulla qui */
+let ultimoControlloSinc = 0;
+function controllaSinc() { if (Date.now() - ultimoControlloSinc < 20000 || lsGet('lexagenda.backup.auto') === 'no' || !(FS.stato === 'ok' || salvaViaProgramma())) return; ultimoControlloSinc = Date.now(); salvaBackup(false, true); }
+setInterval(controllaSinc, 120000);
+setTimeout(controllaSinc, 12000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) controllaSinc(); });
+window.addEventListener('focus', controllaSinc);
 async function ripristinaDati(dati) {
   if (!dati || dati.app !== 'LexAgenda' || !dati.collezioni) return toast('Il file non è un salvataggio di LexAgenda');
   try {
     let n = 0;
-    for (const c of [...COLLEZIONI, 'posta']) for (const x of dati.collezioni[c] || []) { if (!x.id) continue; if ((c === 'fascicoli' && (st.eliminati || []).includes(x.id)) || (x.fascicoloId && (st.eliminati || []).includes(x.fascicoloId))) continue; await db.doc(`${c}/${x.id}`).set(pulisci(x)); n++; }
+    for (const c of [...COLLEZIONI, 'posta']) for (const x of dati.collezioni[c] || []) { if (!x.id) continue; if ((c === 'fascicoli' && (st.eliminati || []).includes(x.id)) || (x.fascicoloId && (st.eliminati || []).includes(x.fascicoloId))) continue; await db.doc(`${c}/${x.id}`).set({ ...pulisci(x), _m: x._m || 0 }); n++; }
     const im = dati.impostazioni || {};
     if (im.pda && httpsUrl(im.pda.url)) await db.doc('impostazioni/pda').set({ ...im.pda, url: httpsUrl(im.pda.url) });
     if (im.studio && im.studio.intestazione) await db.doc('impostazioni/studio').set({ intestazione: im.studio.intestazione, aggiornato: new Date().toISOString() });
@@ -7637,7 +8021,7 @@ function sezioneCartella() {
       <div><button class="btn ghost" data-a="cartella-ripristina" data-w>Ripristina da un salvataggio…</button></div>
       ${!sup || !(window.claude && window.claude.locale) ? `<p class="muted" style="font-size:13px;margin:0">Il collegamento funziona nella versione installata: il file LexAgenda.html aperto con Chrome o Edge sul computer.${window.claude && window.claude.locale ? '' : ' Dentro Claude il browser non consente l\'accesso alle cartelle.'}</p>` : ''}`
     : fs === 'permesso' ? `<p style="margin:0">La cartella <b>${esc(FS.nome)}</b> è collegata. Per sicurezza il browser chiede di confermare l'accesso a ogni riapertura.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-a="cartella-riattiva">Consenti l'accesso</button><button class="btn ghost" data-a="cartella-scollega">Scollega</button></div>`
-    : `<p style="margin:0">Cartella collegata: <b class="mono">${esc(FS.nome)}</b> · ${FS.modo === 'esistente' ? 'cartella esistente: ogni fascicolo si collega alla sua sottocartella' : 'creata da LexAgenda: sottocartelle dei fascicoli in Fascicoli\\'}${FS.ultimoBackup ? ` · ultimo salvataggio dei dati ${esc(fmt(isoLocale(new Date(FS.ultimoBackup))))} alle ${esc(new Date(FS.ultimoBackup).toTimeString().slice(0, 5))}` : ''}</p>
+    : `<p style="margin:0">Cartella collegata: <b class="mono">${esc(FS.nome)}</b> · ${FS.modo === 'esistente' ? 'cartella esistente: ogni fascicolo si collega alla sua sottocartella' : 'creata da LexAgenda: sottocartelle dei fascicoli in Fascicoli\\'}${FS.ultimaSinc ? ` · sincronizzato con gli altri computer alle ${esc(new Date(FS.ultimaSinc).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }))}` : ''}${FS.ultimoBackup ? ` · ultimo salvataggio dei dati ${esc(fmt(isoLocale(new Date(FS.ultimoBackup))))} alle ${esc(new Date(FS.ultimoBackup).toTimeString().slice(0, 5))}` : ''}</p>
       <label class="check"><input type="checkbox" id="cartella-auto" ${auto ? 'checked' : ''}><span>Salva automaticamente i dati nella cartella a ogni modifica</span></label>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-a="cartella-apri" title="Apre la cartella come in Esplora file">Apri cartella</button><button class="btn" data-a="cartella-backup">Salva ora</button><button class="btn" data-a="cartella-ripristina" data-w>Ripristina dalla cartella</button><button class="btn ghost" data-a="cartella-collega">Collega un'altra cartella esistente</button><button class="btn ghost" data-a="cartella-crea">Crea nuova cartella</button><button class="btn ghost danger" data-a="cartella-scollega">Scollega</button></div>`}
   </div>`;
@@ -12266,8 +12650,8 @@ const valoreEtichetta = (t, re) => { const m = String(t).match(new RegExp('(?:' 
 async function testoDaFilePdf(f) {
   let b = new Uint8Array(await f.arrayBuffer());
   if (/\.p7m$/i.test(f.name) || b[0] === 0x30) { const d = await contenutoP7m(b); if (d) b = d; }
-  if (!(b[0] === 0x25 && b[1] === 0x50)) { if (/\.(docx|txt)$/i.test(f.name)) return testoDaAtto(f.name, b); throw new Error('Il file non è un PDF, un documento Word o un testo'); }
-  const t = await testoPdf(b, 20); if (!t.trim()) throw new Error('Nel PDF non c\'è testo leggibile (forse è una scansione)');
+  if (!(b[0] === 0x25 && b[1] === 0x50)) { if (/\.(docx|doc|rtf|odt|txt)$/i.test(f.name) || b[0] === 0x50 || b[0] === 0xD0 || b[0] === 0x7B) return testoDaAtto(f.name, b); throw new Error('Il file non è un PDF, un documento Word o un testo'); }
+  const t = await testoPdfConOcr(b, 20); if (!t.trim()) throw new Error('Nel PDF non c\'è testo leggibile (forse è una scansione)');
   return t;
 }
 async function righePdfCelle(dati, maxPag = 200) {

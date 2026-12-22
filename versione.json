@@ -6,17 +6,17 @@
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.11.32",
-    "data": "2026-12-21",
-    "note": "LexPosta: i messaggi e i file della busta di trasporto si scaricano con l'oggetto della PEC come nome e con l'estensione giusta. La finestra di LexAgenda e la barra delle applicazioni mostrano il logo di LexAgenda invece del mappamondo.",
+    "versione": "0.11.33",
+    "data": "2026-12-22",
+    "note": "Sincronizzazione tra i computer dello studio: ogni PC legge e unisce da solo le modifiche degli altri (voci nuove, modificate, eliminate) dal file dei dati nella cartella sincronizzata. Atti scansionati e fotografie: il testo si riconosce con l'OCR di Windows. Lettura degli atti migliorata: dall'intestazione tutte le parti con codice fiscale, partita IVA, nascita, sede, PEC, rappresentante e difensori; riconosciuti opposizioni, comparse e precetti; letti anche .doc, .rtf e .odt e i PDF per intero.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "d89df19ae7732fabf5d569926051238b7860bc59b1f24ccec88517e560af0721"
+    "sha256": "2e7f5f752c86f653fd7ee2928b8c73fbf97fe204d9a38e64293d145b3241d13a"
   },
   "html": {
     "agenteMin": "0.11.8",
     "versione": "1.4.14",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "1e6cf5bcdac8e004392c4e2ffa42f86676e12926a86a5c1d485e0d160374797f"
+    "sha256": "074a75a7879c428df250f062a1ad51d3512ad640b73a9c85d044827ef7ec5b5c"
   },
   "apk": {
     "versionCode": 238,
