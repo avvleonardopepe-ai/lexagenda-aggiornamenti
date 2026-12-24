@@ -816,14 +816,16 @@ h2 { font-size: 20px; line-height: 1.3; }
 .mn-l button.rm { color: var(--crit); }
 .fz-det > summary { height: auto; min-height: 48px; padding: 10px 16px; flex-wrap: wrap; row-gap: 2px; }
 .fz-det > summary .n { max-width: none; white-space: normal; text-align: right; overflow: visible; }
-#lexpec-host { max-width: none; padding-left: 12px; padding-right: 12px; }
+#lexpec-host, #lpf-host { max-width: none; padding-left: 12px; padding-right: 12px; }
+#lpf-torna { padding: 0 2px 8px; }
 .pp-passi { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; counter-reset: pp; font-size: 12px; }
 .pp-passi li { flex: 1; padding: 6px 8px; border-radius: 6px; background: var(--sunk); color: var(--muted); counter-increment: pp; }
 .pp-passi li::before { content: counter(pp) ' · '; }
 .pp-passi li.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .pp-s { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
 .pp-h { font: 600 14px var(--f-body); }
-body.lexpec-on #app { padding-bottom: 12px !important; min-height: 0 !important; }
+body.lpf-on #app:empty { display: none; }
+body.lpf-on #app, body.lexpec-on #app { padding-bottom: 12px !important; min-height: 0 !important; }
 .lexpec-frame { width: 100%; height: max(560px, calc(100vh - 110px)); border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); display: block; }
 .livelli { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
 .forbice { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
@@ -1161,6 +1163,7 @@ input[type=url] { background: var(--surface); border: 1px solid var(--line); bor
       
       <button id="n-posta" data-v="posta" title="Smistamento della posta: aggancia PEC ed email ai fascicoli, crea fascicoli, mediazioni e adempimenti">Smistamento <span class="count" id="posta-count" hidden></span></button>
       <button id="n-pec" data-v="pec" title="LexPosta: leggi e invia PEC ed email dalle tue caselle">LexPosta <span class="count" id="pec-count" hidden></span></button>
+      <button id="n-fatture" data-v="fatture" title="LPfatture: fatture elettroniche, pro-forma e incassi" hidden>Fatture</button>
       <button id="n-impostazioni" data-v="impostazioni">Impostazioni</button>
     </nav>
     <div class="tools">
@@ -1175,6 +1178,7 @@ input[type=url] { background: var(--surface); border: 1px solid var(--line); bor
   <div class="empty"><h2>Apertura del registro…</h2><p>Sto caricando fascicoli e scadenze dello studio.</p></div>
 </main>
 <div class="wrap" id="lexpec-host" hidden></div>
+<div class="wrap" id="lpf-host" hidden><div id="lpf-torna" hidden></div><p id="lpf-stato" class="notice" style="margin:0" hidden></p></div>
 
 <div id="modal" hidden></div>
 <div id="toast" class="toast" hidden role="status"></div>
@@ -2328,7 +2332,7 @@ function render() {
   else if (st.view === 'fascicoli') app.innerHTML = ro + vFascicoli();
   else if (st.view === 'fascicolo') app.innerHTML = ro + vFascicolo();
   else if (st.view === 'posta') app.innerHTML = ro + vPosta();
-  else if (st.view === 'pec') app.innerHTML = ro;
+  else if (st.view === 'pec' || st.view === 'fatture') app.innerHTML = ro;
   else if (st.view === 'note') app.innerHTML = ro + vNoteTel();
   else if (st.view === 'adempimenti') app.innerHTML = ro + vAdempimenti();
   else if (st.view === 'mediazioni') app.innerHTML = ro + vMediazioni();
@@ -2336,7 +2340,7 @@ function render() {
   else if (st.view === 'impostazioni') app.innerHTML = ro + vImpostazioni();
   else { st.view = 'oggi'; app.innerHTML = ro + vOggi(nDa); }
   if (['strumenti', 'fascicolo', 'oggi'].includes(st.view) && !render.pdfPre) { render.pdfPre = true; setTimeout(() => caricaJsPDF().catch(() => {}), 1500); }
-  dopoRender();
+  dopoRender(); montaLpf();
   if (st.view === 'impostazioni' && window.spiaImpostazioni) window.spiaImpostazioni();
   document.querySelectorAll('[data-w]').forEach(el => el.hidden = !canWrite);
   aggiornaFinestreVive();
@@ -2408,7 +2412,6 @@ function vOggi(nDa) {
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-a="sp-lista" title="Spese anticipate e compensi da incassare (Alt+S)">Da incassare</button><button class="btn" data-a="pdf-scadenze">Esporta scadenze (PDF)</button><button class="btn" data-a="share-scadenze">Condividi</button><button class="btn ghost" data-a="csv">CSV</button></div></div>
     ${avvisoPosta}
     ${bannerCoda()}
-    ${bannerFatture()}
     ${bannerProforma()}
     <div class="tally">
       <div class="${scadute.length ? 'crit' : ''}"><b>${scadute.length}</b><span class="muted">scadute da verificare</span></div>
@@ -2886,6 +2889,7 @@ async function azioneComunica(a, el) {
   if (a === 'fc-wa') return formWhatsapp(f, el.dataset.k, el.dataset.n);
   if (a === 'fc-pagopa') return formPagoPA(f);
   if (a === 'fc-deposito') return formDeposito(f);
+  if (a === 'fc-proforma' && lpfOk()) return nuovaLpf(f.id, { proforma: true });
   if (a === 'fc-proforma') return formFatturaEmessa(f.id, { tipo: 'proforma', numero: '', data: oggi(), imponibile: '', totale: '', stato: 'da incassare', note: '' });
   if (a === 'fc-compenso') { st.ritorno = { fid: f.id }; scegliFascicoloCalc(f.id); st.calc.sezione = 'parcella'; st.view = 'strumenti'; window.scrollTo(0, 0); return render(); }
   if (a === 'fc-pec-nuova') { const l = contattiDi(f).filter(c => c.pec); if (!l.length) return scriviDalFascicolo(f, '', 'pec');
@@ -6630,7 +6634,6 @@ function vImpostazioni() {
       sezioneProfilo(),
       sezioneAbituali(),
       sezioneCollaboratori(),
-      sezioneFattureAuto(),
       sezioneModelli(),
       sezioneCartella(),
       sezioneCopie(),
@@ -6684,7 +6687,7 @@ function contiFascicolo(fid) {
 function sezioneSpese(f) {
   const c = contiFascicolo(f.id), w = canWrite;
   return `<div class="section"><div class="head"><h2>Spese anticipate e fatture</h2>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">${f.pseudo ? '' : `<button class="btn sm" data-a="fc-pagopa" data-id="${f.id}" title="Prepara i dati e apri il portale dei pagamenti telematici del Ministero della Giustizia: contributo unificato, diritti di copia e di cancelleria, UNEP">Pagamenti pagoPA ↗</button>`}<button class="btn sm" data-a="sf-ant-add" data-id="${f.id}" data-w>+ Anticipazione</button><button class="btn sm" data-a="sf-fat-add" data-id="${f.id}" data-w>+ Fattura o pro-forma</button></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${f.pseudo ? '' : `<button class="btn sm" data-a="fc-pagopa" data-id="${f.id}" title="Prepara i dati e apri il portale dei pagamenti telematici del Ministero della Giustizia: contributo unificato, diritti di copia e di cancelleria, UNEP">Pagamenti pagoPA ↗</button>`}<button class="btn sm" data-a="sf-ant-add" data-id="${f.id}" data-w>+ Anticipazione</button>${lpfOk() ? `<button class="btn sm primary" data-a="lpf-nuova" data-id="${f.id}" data-w title="Si apre LPfatture con i dati del fascicolo già compilati">+ Fattura</button><button class="btn sm primary" data-a="lpf-proforma" data-id="${f.id}" data-w title="Si apre LPfatture con i dati del fascicolo già compilati">+ Pro-forma</button>` : `<button class="btn sm" data-a="sf-fat-add" data-id="${f.id}" data-w>+ Fattura o pro-forma</button>`}</div></div>${st.lpf.daAggiornare ? '<p class="notice" style="margin:0 0 8px">Per creare le fatture da qui installa LPfatture 1.8 o successivo su questo computer.</p>' : ''}
     <div class="sheet" style="gap:14px">
       <div class="riepilogo"><span>Anticipato <b>${euro(c.totAnt)}</b></span><span>Da rimborsare <b>${euro(c.daRimb)}</b></span><span>Fatturato <b>${euro(c.fatturato)}</b></span><span>Incassato <b>${euro(c.incassato)}</b></span><span>Da incassare <b style="color:${c.daIncassare ? 'var(--accent)' : 'inherit'}">${euro(c.daIncassare)}</b></span>${c.proforma ? `<span>Pro-forma aperte <b>${euro(c.proforma)}</b></span>` : ''}</div>
       <div><div class="eyebrow" style="margin-bottom:6px">Anticipazioni di spese</div>
@@ -6694,15 +6697,15 @@ function sezioneSpese(f) {
           <td class="az">${w ? `<button class="btn sm ghost" data-a="sf-ant-mod" data-id="${x.id}">Modifica</button><button class="btn sm ghost danger" data-a="sf-ant-del" data-id="${x.id}">Elimina</button>` : ''}</td></tr>`).join('')}
         </tbody><tfoot><tr><td colspan="2">Totale</td><td class="num mono">${euro(c.totAnt)}</td><td colspan="2">${c.daRimb && w ? `<button class="btn sm" data-a="sf-ant-fattura" data-id="${f.id}">Porta ${euro(c.daRimb)} in una fattura</button>` : ''}</td></tr></tfoot></table></div>`
         : '<p class="muted" style="margin:0">Nessuna anticipazione registrata: contributo unificato, marche, notifiche, copie, trasferte o altre spese sostenute per il cliente.</p>'}</div>
-      <div><div class="eyebrow" style="margin-bottom:6px">Fatture e pro-forma emesse</div>
+      ${bozzeLpf(f.id)}<div><div class="eyebrow" style="margin-bottom:6px">Fatture e pro-forma emesse</div>
       ${c.fat.length ? `<div class="tabwrap"><table class="conti-fasc"><thead><tr><th>Data</th><th>Documento</th><th class="num">Imponibile</th><th class="num">Totale</th><th>Stato</th><th></th></tr></thead><tbody>
-        ${c.fat.map(x => `<tr><td class="mono">${esc(fmt(x.data))}</td><td><b>${x.tipo === 'proforma' ? 'Pro-forma' : 'Fattura'}${x.numero ? ' n. ' + esc(x.numero) : ''}</b>${x.note ? `<br><span class="muted" style="font-size:13px">${esc(x.note)}</span>` : ''}</td>
+        ${c.fat.map(x => `<tr><td class="mono">${esc(fmt(x.data))}</td><td><b>${x.lpfTipo === 'nota' ? 'Nota di credito' : x.tipo === 'proforma' ? 'Pro-forma' : 'Fattura'}${x.numero ? ' n. ' + esc(x.numero) : ''}</b>${x.lpf ? `<span class="muted" style="font-size:12px"> · ${esc(statoLpf(x))}</span>` : ''}${x.note ? `<br><span class="muted" style="font-size:13px">${esc(x.note)}</span>` : ''}</td>
           <td class="num mono">${x.imponibile ? euro(Number(x.imponibile)) : '—'}</td><td class="num mono">${euro(Number(x.totale) || 0)}</td>
           <td>${x.tipo === 'proforma' ? `<span class="pill">${x.stato === 'convertita' ? 'convertita in fattura' : 'pro-forma'}</span>` : x.stato === 'pagata' ? `<span class="pill">pagata${x.pagataIl ? ' il ' + esc(fmt(x.pagataIl)) : ''}</span>` : '<span class="pill prov">da incassare</span>'}</td>
-          <td class="az">${w ? `${x.tipo === 'proforma' && x.stato !== 'convertita' ? `<button class="btn sm ghost" data-a="pf-doc" data-id="${x.id}" title="PDF, Word ed email al cliente">PDF / Invia</button><button class="btn sm" data-a="sf-fat-converti" data-id="${x.id}">Emetti fattura</button>` : ''}${x.tipo !== 'proforma' ? `<button class="btn sm ghost" data-a="sf-fat-pagata" data-id="${x.id}">${x.stato === 'pagata' ? 'Segna da incassare' : 'Segna pagata'}</button>` : ''}<button class="btn sm ghost" data-a="sf-fat-mod" data-id="${x.id}">Modifica</button><button class="btn sm ghost danger" data-a="sf-fat-del" data-id="${x.id}">Elimina</button>` : ''}</td></tr>`).join('')}
+          <td class="az">${w && !x.lpf ? `${x.tipo === 'proforma' && x.stato !== 'convertita' ? `<button class="btn sm ghost" data-a="pf-doc" data-id="${x.id}" title="PDF, Word ed email al cliente">PDF / Invia</button><button class="btn sm" data-a="sf-fat-converti" data-id="${x.id}">Emetti fattura</button>` : ''}${x.tipo !== 'proforma' ? `<button class="btn sm ghost" data-a="sf-fat-pagata" data-id="${x.id}">${x.stato === 'pagata' ? 'Segna da incassare' : 'Segna pagata'}</button>` : ''}<button class="btn sm ghost" data-a="sf-fat-mod" data-id="${x.id}">Modifica</button><button class="btn sm ghost danger" data-a="sf-fat-del" data-id="${x.id}">Elimina</button>` : ''}</td></tr>${w && x.lpf ? `<tr><td colspan="6"><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm ghost" data-a="lpf-apri" data-id="${esc(x.lpf)}" data-fid="${f.id}" title="PDF, XML, condivisione, incassi parziali">Apri</button>${x.tipo === 'proforma' ? `<button class="btn sm" data-a="sf-fat-converti" data-id="${x.id}">Emetti fattura</button>` : x.stato !== 'pagata' ? `<button class="btn sm ghost" data-a="sf-fat-pagata" data-id="${x.id}">Segna pagata</button>` : ''}<button class="btn sm ghost danger" data-a="sf-fat-del" data-id="${x.id}">Togli</button></div></td></tr>` : ''}`).join('')}
         </tbody></table></div>`
         : '<p class="muted" style="margin:0">Nessuna fattura registrata. Puoi inserirla qui o, dopo averla calcolata in Strumenti › Calcolo fattura, con «Registra nel fascicolo».</p>'}</div>
-      <p class="muted" style="font-size:12px;margin:0">È un registro interno del fascicolo: la fattura elettronica resta emessa con il tuo programma di fatturazione tramite il Sistema di Interscambio.</p>
+      ${lpfOk() ? `<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center"><button class="linkish" data-a="lpf-scegli" data-id="${f.id}" data-w>Collega una fattura già emessa</button><button class="linkish" data-a="sf-fat-add" data-id="${f.id}" data-w>Registra a mano</button><span class="muted" style="font-size:12px">Numero, invio allo SDI, ricevute e incassi arrivano da LPfatture.</span></div>` : '<p class="muted" style="font-size:12px;margin:0">È un registro interno del fascicolo: la fattura elettronica resta emessa con il tuo programma di fatturazione tramite il Sistema di Interscambio.</p>'}
     </div></div>`;
 }
 document.addEventListener('change', async e => {
@@ -6769,6 +6772,20 @@ function formFatturaEmessa(fid, x) {
 }
 async function azioneSpese(a, el) {
   const id = el.dataset.id;
+  { const x = /^sf-fat-(mod|del|pagata|converti)$/.test(a) && st.fatture.find(z => z.id === id);
+    if (x && x.lpf) {
+      if (a === 'sf-fat-del') return toglieLpf(x);
+      if (a === 'sf-fat-pagata' && x.stato !== 'pagata') return incassoLpf(x);
+      return apriLpf({ lpfatture: a === 'sf-fat-converti' ? 'fattura' : 'apri', id: x.lpf }, x.fascicoloId);
+    }
+    if (x && a === 'sf-fat-converti' && lpfOk()) return emettiLpf(x);
+  }
+  if (a === 'sf-ant-fattura' && lpfOk()) return nuovaLpf(id, speseLpf(id));
+  if (a === 'sf-fat-da-calcolo' && lpfOk() && fascCalc()) {
+    const r = calcolaFattura(st.calc.f), ids = st.calc.antDaSegnare || []; if (r.errore) return toast(r.errore);
+    st.calc.antDaSegnare = null;
+    return nuovaLpf(fascCalc().id, { proforma: st.calc.f.doc === 'proforma', data: st.calc.f.data, righe: r.voci.map(v => ({ descrizione: v.descr || 'Compensi professionali', importo: v.importo })), spese: r.esenti, descrizioneSpese: ids.length ? speseLpf(fascCalc().id).descrizioneSpese : '', antIds: ids, speseGenerali: r.sg > 0, cassa: r.cpa > 0 });
+  }
   if (a === 'sf-ant-add') return formAnticipazione(id);
   if (a === 'sf-fat-add') return formFatturaEmessa(id);
   if (a === 'sf-ant-mod') { const x = st.anticipazioni.find(z => z.id === id); return x && formAnticipazione(x.fascicoloId, x); }
@@ -6800,6 +6817,122 @@ async function azioneSpese(a, el) {
   }
 }
 
+/* ---------- LPfatture dentro LexAgenda: fatture e pro-forma nascono dal fascicolo e tornano nel fascicolo ---------- */
+st.lpf = { ok: false, daAggiornare: false, lista: [], coda: null, pronta: false, torna: '', origine: '' };
+const lpfOk = () => !!st.lpf.ok;
+const lpfTool = async (n, a) => { const r = await mcp.callTool(SRV, n, a || {}, { cache: false }); return (r && r.payload) || {}; };
+const lpfNumero = n => String(n || '').toUpperCase().replace(/[^0-9/]/g, '').replace(/\/20(\d\d)$/, '/$1');
+/* legge il registro di LPfatture e aggiorna le righe dei fascicoli. L'id della riga dipende dalla fattura: più computer non creano doppioni */
+async function sincLpf() {
+  if (!desktopPosta() || !st.ready || !st.ready.f || sincLpf.corso) return;
+  sincLpf.corso = true;
+  try {
+    const p = await lpfTool('lpfatture_elenco'), prima = JSON.stringify([st.lpf.ok, st.lpf.daAggiornare, st.lpf.lista]);
+    st.lpf.ok = !!p.installato && !p.daAggiornare; st.lpf.daAggiornare = !!p.daAggiornare; st.lpf.lista = p.fatture || [];
+    $('#n-fatture').hidden = !lpfOk();
+    const n = lpfOk() && canWrite ? await registraLpf(st.lpf.lista, p.eliminate || []) : 0;
+    if (!n && prima !== JSON.stringify([st.lpf.ok, st.lpf.daAggiornare, st.lpf.lista]) && st.view === 'fascicolo' && $('#modal').hidden && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) render();
+  } catch (e) { /* LPfatture spento o agente non aggiornato: il registro del fascicolo resta com'è */ } finally { sincLpf.corso = false; }
+}
+async function registraLpf(L, eliminate) {
+  let n = 0; const riga = id => st.fatture.find(z => z.lpf === id || z.id === 'lpf-' + id);
+  for (const id of eliminate) { const r = riga(id); if (r && r.tipo === 'proforma') { await db.doc('fatture/' + r.id).delete(); n++; } }
+  for (const x of L) {
+    let r = riga(x.id);
+    if (!x.fascicoloId || x.fatturaEmessa) { if (r) { await db.doc('fatture/' + r.id).delete(); n++; } continue; }   /* tolta dal fascicolo, o pro-forma già diventata fattura */
+    if ((x.tipo !== 'proforma' && !x.numero) || !fasc(x.fascicoloId)) continue;   /* le bozze si vedono ma non entrano nei conti */
+    const pf = x.tipo === 'proforma', s = x.tipo === 'nota' ? -1 : 1, pagata = x.tipo === 'nota' || x.saldata;
+    if (!r) r = st.fatture.find(z => !z.lpf && z.fascicoloId === x.fascicoloId && (z.tipo === 'proforma') === pf && x.numero && lpfNumero(z.numero) === lpfNumero(x.numero));   /* già registrata a mano */
+    const b = { fascicoloId: x.fascicoloId, tipo: pf ? 'proforma' : 'fattura', numero: x.numero, data: x.data, imponibile: s * x.imponibile, totale: s * x.totale, stato: pf ? 'aperta' : pagata ? 'pagata' : 'da incassare', pagataIl: pagata ? (x.incassata || (r && r.pagataIl) || null) : null, lpf: x.id, lpfTipo: x.tipo, lpfStato: x.stato, lpfResiduo: pf ? null : x.residuo };
+    if (!r) {
+      await db.doc('fatture/lpf-' + x.id).set({ ...b, note: x.tipo === 'nota' ? 'Nota di credito sulla fattura n. ' + x.rettifica : x.descrizione, preventivo: !!x.preventivo, fase: x.fase || null, daProforma: null, creato: new Date().toISOString() }); n++;
+      if (x.tipo === 'fattura') {
+        for (const id of x.spese) { const a = st.anticipazioni.find(z => z.id === id); if (a && a.stato === 'da rimborsare') await db.doc('anticipazioni/' + id).update({ stato: 'fatturata' }); }
+      }
+      if (x.tipo !== 'nota' && x.proformaLex && st.fatture.some(z => z.id === x.proformaLex && z.tipo === 'proforma')) await db.doc('fatture/' + x.proformaLex).delete();
+    } else { const c = {}; for (const k in b) if ((r[k] ?? null) !== (b[k] ?? null)) c[k] = b[k]; if (Object.keys(c).length) { await db.doc('fatture/' + r.id).update(c); n++; } }
+  }
+  return n;
+}
+/* mostra LPfatture nella sezione «Fatture»; «m» è ciò che deve aprire */
+function apriLpf(m, fid) {
+  if (!lpfOk()) return toast(st.lpf.daAggiornare ? 'Aggiorna LPfatture alla versione 1.8 per usarlo da LexAgenda' : 'LPfatture non è in funzione su questo computer');
+  st.lpf.coda = m || null; st.lpf.torna = fid || ''; chiudi(); st.view = 'fatture'; window.scrollTo(0, 0); render(); mandaLpf();
+}
+function mandaLpf() {
+  const f = $('#lpf-host iframe'); if (!f || !st.lpf.pronta || !st.lpf.coda) return;
+  const m = st.lpf.coda; st.lpf.coda = null; f.contentWindow.postMessage(m, st.lpf.origine);
+}
+async function montaLpf() {
+  const host = $('#lpf-host'); if (!host) return;
+  $('#n-fatture').hidden = !lpfOk();
+  const vis = st.view === 'fatture' && !st.err; host.hidden = !vis; document.body.classList.toggle('lpf-on', vis); if (!vis) return;
+  const f = fasc(st.lpf.torna), b = $('#lpf-torna'); b.hidden = !f; b.innerHTML = f ? `<button class="linkish" data-a="lpf-torna">← Torna al fascicolo ${esc(f.cliente || '')}${f.controparte ? ' c. ' + esc(f.controparte) : ''}</button>` : '';
+  let fr = host.querySelector('iframe');
+  const adatta = () => { const x = host.querySelector('iframe'); if (x && !host.hidden) x.style.height = Math.max(480, innerHeight - x.getBoundingClientRect().top - window.scrollY - 14) + 'px'; };
+  if (!montaLpf.ascolto) { montaLpf.ascolto = true; addEventListener('resize', adatta); }
+  if (!fr && !montaLpf.corso) {
+    montaLpf.corso = true; const s = $('#lpf-stato'); s.hidden = false; s.textContent = 'Apro LPfatture…';
+    try {
+      const p = await lpfTool('lpfatture_apri'); st.lpf.origine = p.origine; st.lpf.pronta = false;
+      fr = document.createElement('iframe'); fr.title = 'LPfatture – fatture elettroniche'; fr.className = 'lexpec-frame'; fr.allow = 'clipboard-write'; fr.src = p.url; host.appendChild(fr); s.hidden = true;
+    } catch (e) { s.textContent = String((e && e.message) || 'LPfatture non si apre.'); } finally { montaLpf.corso = false; }
+  }
+  adatta(); requestAnimationFrame(adatta);
+}
+let lpfT; window.addEventListener('message', e => {
+  const f = $('#lpf-host iframe'); if (!f || e.source !== f.contentWindow || e.origin !== st.lpf.origine || !e.data) return;
+  if (e.data.lpfatture === 'pronto') { st.lpf.pronta = true; mandaLpf(); }
+  if (e.data.lpfatture === 'aggiornato') { clearTimeout(lpfT); lpfT = setTimeout(sincLpf, 700); }
+});
+/* dati del fascicolo per la nuova fattura: cliente, riferimento, voci */
+function preparaLpf(fid, o = {}) {
+  const f = fasc(fid) || {}, p = (f.parti || []).find(z => z.ruolo === 'assistito' && z.nome) || {};
+  return { lpfatture: 'nuova', proforma: !!o.proforma, fattura: {
+    cliente: { nome: p.nome || f.cliente || '', cf: p.cf || '', piva: p.piva || '', indirizzo: p.indirizzo || '', pec: p.pec || '' },
+    fascicolo: [(f.cliente || '') + (f.controparte ? ' c. ' + f.controparte : ''), f.rg && 'R.G. ' + f.rg, f.ufficio].filter(Boolean).join(' - '),
+    data: o.data || oggi(), righe: o.righe || [{ descrizione: 'Compensi professionali', importo: 0 }], spese: o.spese || 0, descrizioneSpese: o.descrizioneSpese || '', speseGenerali: o.speseGenerali, cassa: o.cassa,
+    lexagenda: { fascicoloId: fid, spese: o.antIds || [], preventivo: !!o.preventivo, fase: o.fase || '', proforma: o.daRiga || '' } } };
+}
+const STATI_LPF = { proforma: 'da fatturare', 'da inviare': 'pronta, da inviare', inviata: 'inviata, in attesa SDI', consegnata: 'consegnata', 'mancata consegna': 'emessa, nel cassetto fiscale', scartata: 'SCARTATA dallo SDI: da correggere' };
+const statoLpf = x => (STATI_LPF[x.lpfStato] || x.lpfStato || 'LPfatture') + (x.tipo === 'fattura' && x.stato !== 'pagata' && x.lpfResiduo && x.lpfResiduo < x.totale ? ', restano ' + euro(x.lpfResiduo) : '');
+const bozzeLpf = fid => { const l = lpfOk() ? st.lpf.lista.filter(x => x.fascicoloId === fid && x.tipo !== 'proforma' && !x.numero) : []; return l.map(x => `<p class="notice" style="margin:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between"><span>Bozza di fattura del ${esc(fmt(x.data))}, <b>${euro(x.totale)}</b>: non ancora inviata allo SDI.</span><button class="btn sm" data-a="lpf-apri" data-id="${esc(x.id)}" data-fid="${esc(fid)}">Apri</button></p>`).join(''); };
+/* pro-forma scritta in LexAgenda prima di LPfatture: la fattura riprende importo e fase, poi la pro-forma si toglie da sola */
+const emettiLpf = x => nuovaLpf(x.fascicoloId, { righe: [{ descrizione: x.note || 'Compensi professionali', importo: compensoDa(x.imponibile || x.totale) }], preventivo: !!x.preventivo, fase: x.fase, daRiga: x.id });
+const nuovaLpf = (fid, o) => apriLpf(preparaLpf(fid, o), fid);
+/* da un totale con spese generali 15% e cassa 4% al solo compenso, che LPfatture ricalcola */
+const compensoDa = tot => tondo((Number(tot) || 0) / 1.15 / 1.04);
+const speseLpf = fid => { const l = contiFascicolo(fid).ant.filter(x => x.stato === 'da rimborsare'); return { spese: tondo(l.reduce((a, x) => a + (Number(x.importo) || 0), 0)), descrizioneSpese: l.length ? ('Spese anticipate (art. 15 DPR 633/72): ' + [...new Set(l.map(x => x.descrizione || x.categoria))].join(', ')).slice(0, 200) : '', antIds: l.map(x => x.id) }; };
+async function incassoLpf(x) {
+  try { await lpfTool('lpfatture_incasso', { id: x.lpf, data: oggi() }); await sincLpf(); toast('Fattura segnata come incassata anche in LPfatture'); } catch (e) { toast(String((e && e.message) || e)); }
+}
+function toglieLpf(x) {
+  return conferma('Togliere questo documento dal fascicolo? In LPfatture resta nell\'archivio.', 'Togli', async () => { try { await lpfTool('lpfatture_collega', { id: x.lpf }); await db.doc('fatture/' + x.id).delete(); toast('Documento tolto dal fascicolo'); } catch (e) { toast(String((e && e.message) || e)); } });
+}
+function formCollegaLpf(fid) {
+  const f = fasc(fid) || {}, w = new Set(String(f.cliente || '').toUpperCase().split(/[^A-Z0-9À-Ú]+/).filter(z => z.length > 2 && !['VIA', 'COND', 'CONDOMINIO', 'SRL', 'SPA'].includes(z)));
+  const simile = x => String(x.cliente).toUpperCase().split(/[^A-Z0-9À-Ú]+/).some(z => w.has(z));
+  const L = st.lpf.lista.filter(x => !x.fascicoloId && (x.numero || x.tipo === 'proforma') && !x.fatturaEmessa).sort((a, b) => simile(b) - simile(a) || String(b.data).localeCompare(String(a.data)));
+  modal(`<div class="stack"><div><div class="eyebrow">${esc(f.cliente || '')}</div><h2>Collega una fattura già emessa</h2></div>
+    <label class="f"><span>Cerca per cliente, numero o descrizione</span><input type="text" id="lpf-q"></label>
+    <div class="tabwrap" style="max-height:52vh;overflow:auto"><table class="conti-fasc"><tbody id="lpf-l"></tbody></table></div>
+    <div style="display:flex;justify-content:flex-end"><button class="btn ghost" data-a="chiudi">Chiudi</button></div></div>`);
+  const disegna = () => { const q = $('#lpf-q').value.trim().toLowerCase(), R = L.filter(x => !q || [x.cliente, x.numero, x.descrizione].join(' ').toLowerCase().includes(q)).slice(0, 60);
+    $('#lpf-l').innerHTML = R.map(x => `<tr><td class="mono">${esc(fmt(x.data))}</td><td><b>${x.tipo === 'proforma' ? 'Pro-forma' : x.tipo === 'nota' ? 'Nota di credito' : 'Fattura'} n. ${esc(x.numero)}</b> · ${esc(x.cliente)}<br><span class="muted" style="font-size:12px">${esc(String(x.descrizione).slice(0, 110))}</span></td><td class="num mono">${euro(x.totale)}</td><td class="az"><button class="btn sm" data-a="lpf-collega" data-id="${esc(x.id)}" data-fid="${esc(fid)}">Collega</button></td></tr>`).join('') || '<tr><td>Nessuna fattura da collegare.</td></tr>'; };
+  $('#lpf-q').addEventListener('input', disegna); disegna();
+}
+document.addEventListener('click', async e => {
+  const el = e.target.closest && e.target.closest('[data-a^="lpf-"]'); if (!el) return; e.preventDefault(); e.stopPropagation();
+  const a = el.dataset.a, id = el.dataset.id;
+  if (a === 'lpf-torna') { st.fid = st.lpf.torna; st.lpf.torna = ''; st.view = 'fascicolo'; window.scrollTo(0, 0); render(); return sincLpf(); }
+  if (a === 'lpf-nuova') return nuovaLpf(id);
+  if (a === 'lpf-proforma') return nuovaLpf(id, { proforma: true });
+  if (a === 'lpf-apri') return apriLpf({ lpfatture: 'apri', id }, el.dataset.fid);
+  if (a === 'lpf-scegli') return formCollegaLpf(id);
+  if (a === 'lpf-collega') { el.disabled = true; try { await lpfTool('lpfatture_collega', { id, fascicoloId: el.dataset.fid }); await sincLpf(); chiudi(); toast('Fattura collegata al fascicolo'); } catch (x) { el.disabled = false; toast(String((x && x.message) || x)); } }
+}, true);
+setTimeout(sincLpf, 5000); setInterval(sincLpf, 60000);
+
 /* ---------- elenco generale: spese anticipate e compensi da incassare ---------- */
 function datiSpese() {
   const ord = (a, b) => String(a.data || '').localeCompare(String(b.data || ''));
@@ -6829,7 +6962,7 @@ function formSpese() {
     ${blocco('Fatture emesse non ancora incassate', d.fat, 'fat', d.totFat, 'Nessuna fattura da incassare.')}
     ${blocco('Pro-forma da trasformare in fattura', d.pro, 'pro', d.totPro, 'Nessuna pro-forma aperta.')}
     ${d.conv.length && w ? `<p class="notice" style="margin:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between"><span><b>${d.conv.length}</b> ${d.conv.length === 1 ? 'pro-forma già trasformata in fattura è ancora in archivio' : 'pro-forma già trasformate in fattura sono ancora in archivio'}.</span><button class="btn sm" data-a="sp-pulisci">Elimina ${d.conv.length === 1 ? 'la pro-forma' : 'le pro-forma'}</button></p>` : ''}
-    <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap"><button class="btn" data-a="sp-pdf">Esporta in PDF</button><button class="btn" data-a="aruba" title="Confronta le fatture registrate con i file scaricati da Aruba">Verifica con Aruba</button><button class="btn ghost" data-a="chiudi">Chiudi</button></div></div>`);
+    <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap"><button class="btn" data-a="sp-pdf">Esporta in PDF</button><button class="btn ghost" data-a="chiudi">Chiudi</button></div></div>`);
   const pn = document.querySelector('#modal .panel'); if (pn) { pn.style.width = 'min(980px, 96vw)'; pn.style.maxWidth = '980px'; }
 }
 function pdfSpese() {
@@ -6850,214 +6983,15 @@ document.addEventListener('click', async e => {
     if (a === 'sp-lista') return formSpese();
     if (a === 'sp-pdf') return pdfSpese();
     if (a === 'sp-rimb') { await db.doc('anticipazioni/' + id).update({ stato: 'rimborsata' }); toast('Spesa segnata come rimborsata'); return setTimeout(formSpese, 150); }
+    { const x = ['sp-pagata', 'sp-emetti'].includes(a) && st.fatture.find(z => z.id === id);
+      if (x && x.lpf) { if (a === 'sp-emetti') return apriLpf({ lpfatture: 'fattura', id: x.lpf }, x.fascicoloId); await incassoLpf(x); return setTimeout(formSpese, 150); }
+      if (x && a === 'sp-emetti' && lpfOk()) return emettiLpf(x); }
     if (a === 'sp-pagata') { await db.doc('fatture/' + id).update({ stato: 'pagata', pagataIl: oggi() }); toast('Fattura segnata come pagata'); return setTimeout(formSpese, 150); }
     if (a === 'sp-emetti') { const x = st.fatture.find(z => z.id === id); if (!x) return; return formFatturaEmessa(x.fascicoloId, { tipo: 'fattura', preventivo: !!x.preventivo, fase: x.fase || null, numero: '', data: oggi(), imponibile: x.imponibile ? virg(x.imponibile) : '', totale: virg(x.totale), stato: 'da incassare', note: `da pro-forma${x.numero ? ' n. ' + x.numero : ''} del ${fmt(x.data)}`, daProforma: x.id }); }
     if (a === 'sp-pulisci') { const l = st.fatture.filter(x => x.tipo === 'proforma' && x.stato === 'convertita'); return conferma(`Eliminare ${l.length} ${l.length === 1 ? 'pro-forma già trasformata' : 'pro-forma già trasformate'} in fattura? Le fatture restano.`, 'Elimina', async () => { await Promise.all(l.map(x => db.doc('fatture/' + x.id).delete())); toast('Pro-forma eliminate'); setTimeout(formSpese, 150); }); }
   } catch (err) { toast(failMsg(err)); }
 }, true);
 document.addEventListener('keydown', e => { if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key.toLowerCase() === 's') { e.preventDefault(); if ($('#modal').hidden && st.ready && st.ready.f) formSpese(); } });
-
-/* ---------- verifica con Aruba: importa le fatture elettroniche scaricate (XML, P7M, ZIP) e le confronta con quelle registrate ---------- */
-const arubaSt = { righe: [], file: 0, scartati: [] };
-function leggiFatturaXml(testo, nomeFile) {
-  const tag = (s, t) => { const m = s.match(new RegExp('<(?:\\w+:)?' + t + '>([\\s\\S]*?)</(?:\\w+:)?' + t + '>')); return m ? m[1].trim() : ''; };
-  const dec = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
-  const out = [];
-  const corpi = testo.match(/<(?:\w+:)?FatturaElettronicaBody>[\s\S]*?<\/(?:\w+:)?FatturaElettronicaBody>/g) || [];
-  const cess = tag(testo, 'CessionarioCommittente');
-  const anag = tag(cess, 'Anagrafica');
-  const cliente = dec(tag(anag, 'Denominazione') || [tag(anag, 'Nome'), tag(anag, 'Cognome')].filter(Boolean).join(' '));
-  for (const b of corpi) {
-    const dg = tag(b, 'DatiGeneraliDocumento'); if (!dg) continue;
-    const td = tag(dg, 'TipoDocumento'), segno = td === 'TD04' ? -1 : 1;
-    let tot = Number(tag(dg, 'ImportoTotaleDocumento'));
-    const riep = (b.match(/<(?:\w+:)?DatiRiepilogo>[\s\S]*?<\/(?:\w+:)?DatiRiepilogo>/g) || []);
-    const imp = riep.reduce((a, r) => a + (Number(tag(r, 'ImponibileImporto')) || 0), 0);
-    const iva = riep.reduce((a, r) => a + (Number(tag(r, 'Imposta')) || 0), 0);
-    if (!(tot > 0)) tot = tondo(imp + iva);
-    out.push({ numero: dec(tag(dg, 'Numero')), data: tag(dg, 'Data'), tipoDoc: td, totale: tondo(segno * tot), imponibile: tondo(segno * imp), cliente, cf: tag(cess, 'CodiceFiscale'), file: nomeFile });
-  }
-  return out;
-}
-function estraiXmlDaP7m(u) {
-  const t = new TextDecoder('latin1').decode(u);
-  const i = t.search(/<\?xml/i); let j = -1, m; const re = /<\/(?:\w+:)?FatturaElettronica>/g;
-  while ((m = re.exec(t))) j = m.index + m[0].length;
-  if (i < 0 || j < 0) return null;
-  const fine = t.slice(i, j);
-  // i byte originali possono essere UTF-8: ridecodifico solo la porzione XML
-  try { return new TextDecoder('utf-8', { fatal: true }).decode(u.slice(i, j)); } catch (e) { return fine; }
-}
-async function leggiFileAruba(files) {
-  const fatture = [], scartati = []; let n = 0;
-  const elabora = (nome, u) => {
-    let x;
-    if (/\.p7m$/i.test(nome) || !/^\s*(<\?xml|<)/.test(new TextDecoder('latin1').decode(u.slice(0, 40)))) x = estraiXmlDaP7m(u);
-    else { try { x = new TextDecoder('utf-8').decode(u); } catch (e) { x = null; } }
-    const r = x ? leggiFatturaXml(x, nome) : [];
-    if (r.length) { fatture.push(...r); n++; } else scartati.push(nome);
-  };
-  for (const f of files) {
-    const u = new Uint8Array(await f.arrayBuffer());
-    if (/\.zip$/i.test(f.name)) { try { for (const e of await leggiZip(u.buffer)) if (/\.(xml|p7m)$/i.test(e.nome)) elabora(e.nome, e.dati); } catch (err) { scartati.push(f.name); } }
-    else if (/\.(xml|p7m)$/i.test(f.name)) elabora(f.name, u);
-    else scartati.push(f.name);
-  }
-  const visti = new Set(), uniche = [];
-  for (const x of fatture) { const k = x.numero + '|' + x.data + '|' + x.totale; if (!visti.has(k)) { visti.add(k); uniche.push(x); } }
-  return { fatture: uniche, scartati, file: n };
-}
-function confrontaAruba(fatture) {
-  const reg = st.fatture.filter(x => x.tipo !== 'proforma');
-  const pro = st.fatture.filter(x => x.tipo === 'proforma' && x.stato !== 'convertita');
-  const nn = s => String(s || '').toLowerCase().replace(/\s+/g, '').replace(/^0+(?=\d)/, '');
-  const numSolo = s => { const m = String(s || '').match(/\d+/); return m ? String(Number(m[0])) : ''; };
-  const usate = new Set(), righe = [];
-  for (const a of fatture) {
-    const anno = (a.data || '').slice(0, 4);
-    let m = reg.find(x => !usate.has(x.id) && nn(x.numero) && (nn(x.numero) === nn(a.numero) || (numSolo(x.numero) === numSolo(a.numero) && (x.data || '').slice(0, 4) === anno && numSolo(a.numero))));
-    if (!m) m = reg.find(x => !usate.has(x.id) && !x.numero && (x.data || '') === a.data && Math.abs(Number(x.totale) - a.totale) < 0.015);
-    if (m) { usate.add(m.id); righe.push({ a, m, esito: Math.abs(Number(m.totale) - a.totale) < 0.015 ? 'ok' : 'importo' }); continue; }
-    const p = pro.find(x => Math.abs(Number(x.totale) - a.totale) < 0.015 && (nz(fasc(x.fascicoloId)?.cliente || '').includes(nz(a.cliente).split(' ')[0]) || nz(a.cliente).includes(nz(fasc(x.fascicoloId)?.cliente || '').split(' ')[0])));
-    righe.push({ a, p, esito: p ? 'proforma' : 'nuova' });
-  }
-  let da = '', aa = '';
-  for (const a of fatture) { if (!da || a.data < da) da = a.data; if (!aa || a.data > aa) aa = a.data; }
-  const mancanti = fatture.length ? reg.filter(x => !usate.has(x.id) && (x.data || '') >= da && (x.data || '') <= aa) : [];
-  return { righe, mancanti, da, aa };
-}
-function formAruba(pronto) {
-  const w = canWrite;
-  let corpo;
-  if (!pronto) {
-    corpo = `<p class="muted" style="margin:0">Scarica da Aruba (Fatturazione Elettronica → fatture emesse) i file delle fatture, anche tutti insieme in un archivio ZIP, e scegli qui i file: <b>.xml</b>, <b>.xml.p7m</b> o <b>.zip</b>. LexAgenda li legge <b>solo sul tuo dispositivo</b>, non si collega ad Aruba e non invia nulla.</p>
-      <label class="btn primary" style="align-self:flex-start;cursor:pointer">Scegli i file<input type="file" id="ar-file" accept=".xml,.p7m,.zip" multiple hidden></label>`;
-  } else {
-    const c = confrontaAruba(arubaSt.fatture);
-    arubaSt.c = c;
-    const n = k => c.righe.filter(r => r.esito === k).length;
-    const rg = c.righe.map((r, i) => {
-      const a = r.a, e = r.esito;
-      const stato = e === 'ok' ? '<span style="color:var(--ok,#1a7f37)">✓ registrata</span>' : e === 'importo' ? `<span style="color:#b45309">Importo diverso</span><br><span class="muted" style="font-size:12px">registrato ${esc(euro(Number(r.m.totale)))}</span>` : e === 'proforma' ? '<span style="color:#b45309">Corrisponde a una pro-forma</span>' : '<span style="color:#b91c1c">Non registrata</span>';
-      const fc = r.m ? esc(((fasc(r.m.fascicoloId) || {}).cliente) || '—') : r.p ? esc(((fasc(r.p.fascicoloId) || {}).cliente) || '—') : '—';
-      const az = !w ? '' : e === 'importo' ? `<button class="btn sm" data-a="ar-allinea" data-i="${i}">Allinea importo</button>` : e === 'proforma' ? `<button class="btn sm" data-a="ar-collega" data-i="${i}">Collega e elimina pro-forma</button>` : e === 'nuova' ? `<button class="btn sm" data-a="ar-registra" data-i="${i}">Registra</button>` : '';
-      return `<tr><td class="mono">${esc(fmt(a.data))}</td><td><b>${esc(a.numero)}</b>${a.tipoDoc === 'TD04' ? ' <span class="muted">(nota di credito)</span>' : ''}<br><span class="muted" style="font-size:12px">${esc(a.cliente)}</span></td><td>${fc}</td><td class="num mono">${esc(euro(a.totale))}</td><td>${stato}</td><td>${az}</td></tr>`;
-    }).join('');
-    const man = c.mancanti.length ? `<div class="notice" style="margin:0"><b>Registrate in LexAgenda ma assenti dai file</b> (nel periodo ${esc(fmt(c.da))} – ${esc(fmt(c.aa))}):<ul style="margin:6px 0 0 18px">${c.mancanti.map(x => `<li>${x.numero ? 'n. ' + esc(x.numero) + ' · ' : ''}${esc(fmt(x.data))} · ${esc(euro(Number(x.totale)))} · ${esc((fasc(x.fascicoloId) || {}).cliente || '—')}</li>`).join('')}</ul></div>` : '';
-    corpo = `<div class="riepilogo"><span>Fatture lette <b>${arubaSt.fatture.length}</b></span><span>Corrispondenti <b>${n('ok')}</b></span><span>Importo diverso <b>${n('importo')}</b></span><span>Pro-forma <b>${n('proforma')}</b></span><span>Non registrate <b>${n('nuova')}</b></span></div>
-      <div class="tabwrap"><table class="conti-fasc"><thead><tr><th>Data</th><th>Fattura</th><th>Fascicolo</th><th class="num">Totale</th><th>Esito</th><th></th></tr></thead><tbody>${rg}</tbody></table></div>${man}
-      ${arubaSt.scartati.length ? `<p class="muted" style="margin:0;font-size:12px">File non riconosciuti come fattura: ${esc(arubaSt.scartati.join(', '))}</p>` : ''}
-      <p class="muted" style="margin:0;font-size:12px">Lo stato di pagamento non è presente nei file di Aruba: resta da segnare in LexAgenda.</p>
-      <label class="btn ghost" style="align-self:flex-start;cursor:pointer">Scegli altri file<input type="file" id="ar-file" accept=".xml,.p7m,.zip" multiple hidden></label>`;
-  }
-  modal(`<div class="stack"><div class="head"><div><div class="eyebrow">Fatture emesse</div><h2>Verifica con Aruba</h2></div></div>${corpo}<div style="display:flex;justify-content:flex-end"><button class="btn ghost" data-a="chiudi">Chiudi</button></div></div>`);
-  const pn = document.querySelector('#modal .panel'); if (pn) { pn.style.width = 'min(980px, 96vw)'; pn.style.maxWidth = '980px'; }
-  const inp = $('#ar-file');
-  if (inp) inp.addEventListener('change', async () => {
-    if (!inp.files.length) return;
-    try { const r = await leggiFileAruba([...inp.files]); arubaSt.fatture = r.fatture; arubaSt.scartati = r.scartati; arubaSt.file = r.file; if (!r.fatture.length) { toast('Nessuna fattura elettronica riconosciuta nei file scelti'); return; } formAruba(true); }
-    catch (err) { toast(failMsg(err)); }
-  });
-}
-function formArubaRegistra(i) {
-  const r = arubaSt.c.righe[i], a = r.a;
-  const att = st.fascicoli.filter(f => f.stato !== 'archiviato').sort((x, y) => (x.cliente || '').localeCompare(y.cliente || '', 'it'));
-  const sug = att.find(f => nz(f.cliente || '').includes(nz(a.cliente).split(' ')[0] || '§'));
-  modal(`<form id="ar-reg" class="stack"><div><div class="eyebrow">Fattura ${esc(a.numero)} del ${esc(fmt(a.data))} · ${esc(euro(a.totale))}</div><h2>Registra in un fascicolo</h2></div>
-    <label class="f"><span>Fascicolo</span><select id="ar-fasc" required><option value="">Scegli il fascicolo…</option>${att.map(f => `<option value="${esc(f.id)}" ${sug && sug.id === f.id ? 'selected' : ''}>${esc((f.cliente || '—') + (f.controparte ? ' c. ' + f.controparte : '') + (f.rg ? ' · RG ' + f.rg : ''))}</option>`).join('')}</select></label>
-    <label class="f"><span>Stato</span><select id="ar-stato"><option value="da incassare">da incassare</option><option value="pagata">pagata</option></select></label>
-    <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn ghost" data-a="ar-torna">Indietro</button><button class="btn primary" type="submit">Registra</button></div></form>`);
-  $('#ar-reg').addEventListener('submit', async e => {
-    e.preventDefault(); const fid = $('#ar-fasc').value; if (!fid) return;
-    const stato = $('#ar-stato').value;
-    try {
-      await db.collection('fatture').add({ fascicoloId: fid, tipo: 'fattura', numero: a.numero, data: a.data, imponibile: a.imponibile || null, totale: a.totale, stato, pagataIl: stato === 'pagata' ? oggi() : null, note: 'da Aruba', daProforma: null, creato: new Date().toISOString() });
-      toast('Fattura registrata'); setTimeout(() => formAruba(true), 200);
-    } catch (err) { toast(failMsg(err)); }
-  });
-}
-document.addEventListener('click', async e => {
-  const el = e.target.closest && e.target.closest('[data-a^="ar-"], [data-a="aruba"]'); if (!el) return; e.preventDefault();
-  const a = el.dataset.a, i = Number(el.dataset.i), r = arubaSt.c && arubaSt.c.righe[i];
-  try {
-    if (a === 'aruba') return formAruba(false);
-    if (a === 'ar-torna') return formAruba(true);
-    if (a === 'ar-registra') return formArubaRegistra(i);
-    if (a === 'ar-allinea' && r) { await db.doc('fatture/' + r.m.id).update({ totale: r.a.totale, imponibile: r.a.imponibile || r.m.imponibile || null }); toast('Importo allineato a quello della fattura elettronica'); r.m.totale = r.a.totale; return setTimeout(() => formAruba(true), 200); }
-    if (a === 'ar-collega' && r) {
-      await db.collection('fatture').add({ fascicoloId: r.p.fascicoloId, tipo: 'fattura', numero: r.a.numero, data: r.a.data, imponibile: r.a.imponibile || r.p.imponibile || null, totale: r.a.totale, stato: 'da incassare', pagataIl: null, note: 'da Aruba' + (r.p.numero ? ', ex pro-forma n. ' + r.p.numero : ''), daProforma: r.p.id, preventivo: !!r.p.preventivo, fase: r.p.fase || null, creato: new Date().toISOString() });
-      await db.doc('fatture/' + r.p.id).delete(); toast('Fattura registrata: la pro-forma è stata eliminata'); return setTimeout(() => formAruba(true), 200);
-    }
-  } catch (err) { toast(failMsg(err)); }
-}, true);
-
-/* ---------- fatture emesse: importazione automatica dalla cartella dei download (CNS sul portale delle Entrate, poi tutto da solo) ---------- */
-st.fattAuto = { attiva: false, cartella: '', ultimo: 0 }; st.fattTrovate = null;
-const URL_ENTRATE = 'https://ivaservizi.agenziaentrate.gov.it/portale/';
-const salvaFattAuto = async o => { st.fattAuto = o; await db.doc('impostazioni/fattureAuto').set({ ...o, aggiornato: new Date().toISOString() }); };
-const fattAutoPronta = () => !!(mcp && st.posta.stato === 'ok' && versioneOk(st.posta.versione, '0.9.0'));
-function sezioneFattureAuto() {
-  const o = st.fattAuto, pronta = fattAutoPronta();
-  return `<div class="sheet" style="gap:12px" id="sez-fatt"><div class="head"><div><div class="eyebrow">Studio</div><h2 style="font-size:18px">Fatture emesse</h2></div></div>
-    <p class="muted" style="margin:0;font-size:13px">LexAgenda confronta da solo le fatture emesse con quelle registrate nei fascicoli. Tu entri come sempre con la CNS nel portale «Fatture e Corrispettivi» dell'Agenzia delle Entrate (o in Aruba) e scarichi le fatture: il programma LexAgenda Posta le trova nella cartella dei download, le legge e ti avvisa solo se c'è qualcosa da sistemare. Non servono password né accessi ai portali, e i file non vengono né spostati né cancellati.</p>
-    <label class="check"><input type="checkbox" id="fa-attiva" ${o.attiva ? 'checked' : ''} ${pronta || o.attiva ? '' : 'disabled'}><span>Controlla da solo le fatture scaricate <span class="muted">(ogni minuto, mentre LexAgenda è aperto)</span></span></label>
-    <label class="f"><span>Cartella dei download <span class="muted">(facoltativa: se vuota uso «Download» del tuo profilo)</span></span><input type="text" id="fa-cartella" value="${esc(o.cartella)}" placeholder="es. C:\\Users\\Leonardo\\Downloads"></label>
-    ${mcp && st.posta.stato === 'ok' && !versioneOk(st.posta.versione, '0.9.0') ? '<p class="notice" style="margin:0">Serve il programma LexAgenda Posta versione 0.9 o successiva: installa l\'ultima versione.</p>' : !mcp ? '<p class="notice" style="margin:0">Serve il programma LexAgenda Posta sul computer.</p>' : ''}
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-a="fa-portale">Apri il portale delle Entrate</button><button class="btn ghost" data-a="fa-ora" ${pronta ? '' : 'disabled'}>Controlla ora (ultimi 30 giorni)</button><button class="btn ghost" data-a="aruba">Scegli i file a mano</button></div>
-  </div>`;
-}
-const bannerFatture = () => {
-  const t = st.fattTrovate; if (!t) return '';
-  const n = t.c.righe.filter(r => r.esito !== 'ok').length + t.c.mancanti.length;
-  return `<p class="notice" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0"><span><b>${t.fatture.length}</b> ${t.fatture.length === 1 ? 'fattura emessa trovata' : 'fatture emesse trovate'} nei download: <b>${n}</b> ${n === 1 ? 'da controllare' : 'da controllare'}.</span><span style="display:flex;gap:6px"><button class="btn sm primary" data-a="fa-rivedi">Rivedi</button><button class="btn sm ghost" data-a="fa-ignora">Ignora</button></span></p>`;
-};
-let fattSig = '', fattInCorso = false;
-async function controllaFatture(manuale) {
-  if (fattInCorso || !fattAutoPronta()) return;
-  fattInCorso = true;
-  try {
-    const dopo = manuale ? Date.now() - 30 * 86400000 : (st.fattAuto.ultimo || 0);
-    const r = await mcp.callTool(SRV, 'leggi_fatture_scaricate', { radice: st.fattAuto.cartella || undefined, dopo }, { cache: false });
-    const p = (r && r.payload) || {}, L = p.file || [];
-    if (!L.length) { if (manuale) toast('Nessuna nuova fattura elettronica nei download'); return; }
-    const sig = L.map(x => x.nome + x.mtime).join('|'); if (!manuale && sig === fattSig && st.fattTrovate) return; fattSig = sig;
-    const files = L.map(x => { const u = Uint8Array.from(atob(x.base64), ch => ch.charCodeAt(0)); return new File([u], x.nome); });
-    const ris = await leggiFileAruba(files);
-    const ultimo = Math.max(...L.map(x => x.mtime));
-    if (!ris.fatture.length) { if (!manuale) await salvaFattAuto({ ...st.fattAuto, ultimo }); else toast('I file trovati non contengono fatture riconoscibili'); return; }
-    const c = confrontaAruba(ris.fatture);
-    if (c.righe.every(x => x.esito === 'ok') && !c.mancanti.length) {
-      await salvaFattAuto({ ...st.fattAuto, ultimo }); st.fattTrovate = null;
-      toast(`Fatture verificate: ${ris.fatture.length} ${ris.fatture.length === 1 ? 'corrisponde' : 'corrispondono'} a quelle registrate`); return render();
-    }
-    st.fattTrovate = { fatture: ris.fatture, scartati: ris.scartati, ultimo, c };
-    if (manuale) { arubaSt.fatture = ris.fatture; arubaSt.scartati = ris.scartati; arubaSt.file = ris.file; formAruba(true); }
-    else render();
-  } catch (err) { if (manuale) toast(failMsg(err)); }
-  finally { fattInCorso = false; }
-}
-async function chiudiFattTrovate() { const t = st.fattTrovate; st.fattTrovate = null; if (t) await salvaFattAuto({ ...st.fattAuto, ultimo: Math.max(st.fattAuto.ultimo || 0, t.ultimo) }); render(); }
-document.addEventListener('change', async e => {
-  const t = e.target; if (!t || !t.id || t.id.slice(0, 3) !== 'fa-') return;
-  try {
-    if (t.id === 'fa-attiva') {
-      if (t.checked) { t.checked = false; return conferma('Attivare il controllo automatico? LexAgenda leggerà, ogni minuto, le fatture elettroniche che scarichi nella cartella dei download. Non modifica né sposta i file e non cambia nulla nei fascicoli senza il tuo consenso.', 'Attiva', async () => { await salvaFattAuto({ ...st.fattAuto, attiva: true, ultimo: Date.now() }); toast('Controllo automatico attivato'); render(); setTimeout(() => controllaFatture(false), 500); }); }
-      await salvaFattAuto({ ...st.fattAuto, attiva: false }); toast('Controllo automatico disattivato'); render();
-    }
-    if (t.id === 'fa-cartella') { await salvaFattAuto({ ...st.fattAuto, cartella: t.value.trim() }); toast('Cartella salvata'); }
-  } catch (err) { toast(failMsg(err)); }
-});
-document.addEventListener('click', async e => {
-  const el = e.target.closest && e.target.closest('[data-a^="fa-"]'); if (!el) return; e.preventDefault();
-  const a = el.dataset.a;
-  try {
-    if (a === 'fa-portale') return void window.open(URL_ENTRATE, '_blank', 'noopener');
-    if (a === 'fa-ora') return controllaFatture(true);
-    if (a === 'fa-ignora') return chiudiFattTrovate();
-    if (a === 'fa-rivedi') { const t = st.fattTrovate; if (!t) return; arubaSt.fatture = t.fatture; arubaSt.scartati = t.scartati; await chiudiFattTrovate(); return formAruba(true); }
-  } catch (err) { toast(failMsg(err)); }
-}, true);
-setInterval(() => { if (st.fattAuto.attiva && st.ready && st.ready.f && document.visibilityState === 'visible') controllaFatture(false); }, 60000);
 
 /* ---------- compensi a fasi: pro-forma proposte da sole quando una fase si conclude (richiede il preventivo nel fascicolo) ---------- */
 const GRUPPI_FASE = [
@@ -7108,7 +7042,7 @@ function maturazione(f, g) {
 const documentiPreventivo = fid => st.fatture.filter(x => x.fascicoloId === fid && x.preventivo && !(x.tipo === 'proforma' && x.stato === 'convertita'));
 function statoCompensi(f) {
   const piano = pianoCompensi(f); if (!piano) return null;
-  const docs = documentiPreventivo(f.id); let billed = tondo(docs.reduce((a, x) => a + (Number(x.totale) || 0), 0));
+  const docs = documentiPreventivo(f.id); let billed = tondo(docs.reduce((a, x) => a + (Number((x.lpf && x.imponibile) || x.totale) || 0), 0));
   const totale = tondo(piano.gruppi.reduce((a, g) => a + g.totale, 0));
   const out = []; let cum = 0, algunaMat = false;
   for (const g of piano.gruppi) {
@@ -7127,7 +7061,7 @@ function statoCompensi(f) {
   }
   let accProp = null;
   if (piano.acconto > 0 && !docs.length && !algunaMat && !(f.fasiCompenso || {}).acc) accProp = { fid: f.id, k: 'acc', titolo: 'Acconto iniziale', importo: piano.acconto, imponibile: null, nota: `Acconto sul compenso (preventivo${piano.data ? ' del ' + fmt(piano.data) : ''})`, motivo: 'previsto dal preventivo' };
-  return { piano, fasi: out, docs, billedIniz: tondo(docs.reduce((a, x) => a + (Number(x.totale) || 0), 0)), totale, accProp, proposte: [...(accProp ? [accProp] : []), ...out.filter(x => x.proposta).map(x => x.proposta)] };
+  return { piano, fasi: out, docs, billedIniz: tondo(docs.reduce((a, x) => a + (Number((x.lpf && x.imponibile) || x.totale) || 0), 0)), totale, accProp, proposte: [...(accProp ? [accProp] : []), ...out.filter(x => x.proposta).map(x => x.proposta)] };
 }
 function tutteProposte() {
   if (!st.ready || !st.ready.f) return [];
@@ -7202,6 +7136,7 @@ document.addEventListener('click', async e => {
     if (a === 'cf-auto') { await impostaFase(fid, k, null); toast('Riconoscimento automatico ripristinato'); return dopo(); }
     if (a === 'cf-ignora') { await impostaFase(fid, k, k === 'acc' ? { m: 'no' } : { m: 'no' }); toast('Va bene: non la riproporrò finché non la segni maturata'); return setTimeout(dopo, 200); }
     const p = propostaDi(fid, k); if (!p) return toast('La proposta non è più valida: i dati sono cambiati');
+    if (lpfOk() && (a === 'cf-crea' || a === 'cf-modifica')) return nuovaLpf(fid, { proforma: true, righe: [{ descrizione: p.nota, importo: compensoDa(p.imponibile || p.importo) }], preventivo: true, fase: k });
     const base = { tipo: 'proforma', numero: '', data: oggi(), imponibile: p.imponibile ? virg(p.imponibile) : '', totale: virg(p.importo), stato: 'aperta', note: p.nota, preventivo: true, fase: k };
     if (a === 'cf-modifica') { chiudi(); return formFatturaEmessa(fid, base); }
     if (a === 'cf-crea') {
@@ -7257,6 +7192,7 @@ async function wordProforma(x, S) {
 const blobBase64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = no; r.readAsDataURL(blob); });
 function formProformaDoc(id, S) {
   const x = st.fatture.find(z => z.id === id); if (!x) return;
+  if (x.lpf) return apriLpf({ lpfatture: 'apri', id: x.lpf }, x.fascicoloId);
   const ml = modelliProforma(); S = st.pfDlg = S || { id, modello: ml[0] ? ml[0].id : '', vals: {} };
   const m = modelloProforma(S), libere = m ? modAnalisi(m).campi.filter(c => c.mappa === 'libero') : [];
   modal(`<div class="stack"><div><div class="eyebrow">${esc((fasc(x.fascicoloId) || {}).cliente || '')}</div><h2>Pro-forma${x.numero ? ' n. ' + esc(x.numero) : ''} · ${esc(euro(Number(x.totale) || 0))}</h2></div>
@@ -11614,7 +11550,7 @@ document.addEventListener('change', e => { const k = e.target && e.target.datase
 applicaAspetto();
 
 /* ---------- aggiornamenti: avviso di nuova versione (nessuna installazione automatica) ---------- */
-const VERSIONE_APP = '1.4.14';
+const VERSIONE_APP = '1.4.16';
 const URL_AGGIORNAMENTI = 'https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/versione.json';
 st.agg = { dati: null, agente: '', stato: '', nascosti: [] };
 /* «Più tardi» vale solo fino alla chiusura del programma: alla riapertura l'avviso ricompare */
@@ -14981,7 +14917,6 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal
   db.doc('impostazioni/profilo').onSnapshot(snap => { if (snap.exists) { const { aggiornato, ...P } = snap.data(); st.profilo = { ...PROFILO_PREDEFINITO, ...P }; } applicaRegime(); render(); }, () => { applicaRegime(); });
   db.doc('impostazioni/collaboratori').onSnapshot(snap => { st.collab = snap.exists ? (snap.data().elenco || []) : []; render(); }, () => {});
   db.doc('impostazioni/collabOpzioni').onSnapshot(snap => { st.collabOpz = snap.exists ? { mittente: snap.data().mittente || '', auto: !!snap.data().auto } : { mittente: '', auto: false }; render(); pianificaInvio(20000); }, () => {});
-  db.doc('impostazioni/fattureAuto').onSnapshot(snap => { st.fattAuto = snap.exists ? { attiva: !!snap.data().attiva, cartella: snap.data().cartella || '', ultimo: Number(snap.data().ultimo) || 0 } : { attiva: false, cartella: '', ultimo: 0 }; render(); setTimeout(() => st.fattAuto.attiva && controllaFatture(false), 3000); }, () => {});
   db.doc('impostazioni/codaCollab').onSnapshot(snap => { st.coda = snap.exists ? (snap.data().voci || []) : []; render(); }, () => {});
   db.doc('impostazioni/partiAbituali').onSnapshot(snap => { st.abituali = snap.exists ? (snap.data().elenco || []) : []; render(); }, () => {});
   db.doc('impostazioni/aspetto').onSnapshot(snap => { if (snap.exists) { const { aggiornato, ...A } = snap.data(); st.aspetto = A; try { localStorage.setItem('lexagenda.aspetto', JSON.stringify(A)); } catch (e) {} applicaAspetto(); render(); } }, () => {});
