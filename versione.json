@@ -6,17 +6,17 @@
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip"
   },
   "windows": {
-    "versione": "0.11.35",
-    "data": "2026-12-24",
-    "note": "Fatture e pro-forma con LPfatture (1.8 o successivo) dentro LexAgenda: si creano dal fascicolo con i dati già compilati; numero, stato SDI e incassi tornano nel fascicolo. Tolta la verifica delle fatture con Aruba e con i file scaricati, che non serve più.",
+    "versione": "0.11.36",
+    "data": "2026-12-25",
+    "note": "Sentinella della posta, tutta automatica: esiti dei depositi telematici (anche gli avvisi del punto di accesso), notifiche e richieste di pagamento degli UNEP, richieste di pagamento degli uffici e PEC non consegnate diventano da soli un adempimento, nel fascicolo se riconosciuto. Ogni altra comunicazione di un ufficio giudiziario che non finisce in agenda come udienza diventa un adempimento «da leggere». Il registro di ciò che è arrivato resta nella cartella dello studio.",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgendaPosta-installa.zip",
-    "sha256": "bb46ce085dfb3cf0c87c6280c62a9cfd58694ba3f877edaa86804511ab2db21d"
+    "sha256": "326c50869bb4ab4ec16b18a6205ed670d3d2d53b8b1f4471dce699432c327c32"
   },
   "html": {
     "agenteMin": "0.11.8",
     "versione": "1.4.16",
     "url": "https://raw.githubusercontent.com/avvleonardopepe-ai/lexagenda-aggiornamenti/main/LexAgenda.html",
-    "sha256": "d68090025adc737499061423cf153ac9918d2382f0091d629199ed1830bd001a"
+    "sha256": "9c29a18d1f79c7d90dc37d885d259843ec41a84aea775e4176c0cf635a215bd0"
   },
   "apk": {
     "versionCode": 248,

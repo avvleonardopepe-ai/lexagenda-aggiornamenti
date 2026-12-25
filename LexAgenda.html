@@ -1679,6 +1679,68 @@ function estraiParti(t) {
   }
   return ['', ''];
 }
+/* ---------- sentinella della posta: comunicazioni che non si devono perdere ----------
+   Esiti dei depositi telematici (accettato, rifiutato, errori ai controlli), notifiche a mezzo UNEP (eseguite o no),
+   richieste di pagamento degli uffici, PEC non consegnate. Per ognuna LexAgenda crea da solo un adempimento.
+   LXSENT.classifica(m) -> null oppure { tipo, esito, titolo, priorita, categoria, giorni, importo, chiave } (m = messaggio della posta) */
+const LXSENT = (() => {
+  const euro = t => { const m = /(?:€|euro|eur)\s*([\d.]{1,9},\d{2})|([\d.]{1,9},\d{2})\s*(?:€|euro)/i.exec(t); return m ? (m[1] || m[2]) : ''; };
+  const idDep = og => { const m = /\b([A-Za-z0-9_\-]{10,})\b\s*$/.exec(String(og || '').trim()) || /\b(\d{6,})\b/.exec(og || ''); return m ? m[1].toLowerCase() : ''; };
+  function classifica(m) {
+    const og = String(m.oggetto || '').replace(/^\s*(?:POSTA\s+CERTIFICATA|ANOMALIA\s+MESSAGGIO)\s*:\s*/i, ''), corpo = String(m.testo || ''), t = og + '\n' + corpo.slice(0, 6000);
+    const mitt = String(m.mittente || '').toLowerCase(), tipoPec = m.pec ? String(m.pec.tipo || '').toLowerCase() : '';
+    const ufficio = /giustiziacert\.it|@giustizia\.it/.test(mitt);
+    /* avviso del Punto di Accesso (PdA) sullo stato di un deposito: arriva sulla posta ordinaria */
+    if (/variazione\s+stato\s+deposito/i.test(og) || /pda-notifiche@/.test(mitt)) {
+      const cosa = ((/messaggio\s+di\s+([a-zà-ù ]{3,40}?)\s+per\s+il\s+deposito/i.exec(corpo) || [])[1] || '').toLowerCase().replace(/\s+/g, ' ');
+      const busta = ((/con\s+oggetto:\s*([^\n]+)/i.exec(corpo) || [])[1] || '').trim().slice(0, 110);
+      const q = /inviato\s+in\s+data\s+(\d{1,2}\/\d{1,2}\/\d{4})(?:\s+alle\s+ore\s+(\d{1,2}[:.]\d{2}))?/i.exec(corpo) || [];
+      const dett = ((/Dettaglio\s+stato:\s*(?:-+\s*)?([^\n]{1,160})/i.exec(corpo) || [])[1] || '').trim();
+      const chiave = busta ? ('pda:' + busta + '|' + (q[1] || '') + ' ' + (q[2] || '')).toLowerCase() : '';
+      const coda = busta ? ': ' + busta : '', R = (esito, titolo, priorita, giorni) => ({ tipo: 'deposito', esito, titolo: (titolo + coda).slice(0, 200), priorita, categoria: 'deposito', giorni: giorni || 0, importo: '', chiave, busta, dettaglio: dett });
+      if (/non\s+accettazione|rifiut|errore|scart/.test(cosa)) return /gi[aà]\s+accettat/i.test(dett) ? R('negativo', 'Deposito non accettato perché già accettato: verificare', 'importante') : R('negativo', 'Deposito NON accettato' + (dett ? ' (' + dett.slice(0, 60) + ')' : '') + ': verificare e ripetere', 'urgente');
+      if (/accettazione/.test(cosa)) return R('positivo', "Deposito accettato dall'ufficio", 'ordinaria');
+      if (/\b(?:FATAL|ERROR)\b|errore|rifiut/i.test(dett)) return R('negativo', 'Deposito NON andato a buon fine' + (dett ? ' (' + dett.slice(0, 60) + ')' : '') + ': verificare e ripetere', 'urgente');
+      if (/\bWARN/i.test(dett) || /anomali/i.test(dett)) return R('attenzione', 'Deposito con anomalie ai controlli: verificare', 'importante');
+      if (/validazione|controlli/.test(cosa) || /successo|attesa\s+di\s+accettazione/i.test(dett)) return R('attesa', "Deposito inviato: controllare l'accettazione", 'ordinaria', 2);
+      return R('attenzione', 'Deposito: variazione di stato' + (dett ? ' (' + dett.slice(0, 60) + ')' : ''), 'importante');
+    }
+    /* PEC inviata dallo studio e non consegnata o non accettata */
+    if (/errore-consegna|non-accettazione|rilevazione-virus/.test(tipoPec) || /^\s*(?:AVVISO\s+DI\s+(?:MANCATA|NON)\s+(?:CONSEGNA|ACCETTAZIONE)|ERRORE\s+DI\s+CONSEGNA|MANCATA\s+CONSEGNA)\b/i.test(og))
+      return { tipo: 'pec', esito: 'negativo', titolo: 'PEC NON consegnata: ' + og.replace(/^[^:]{0,45}:\s*/, '').slice(0, 120), priorita: 'urgente', categoria: 'notifica', giorni: 0, importo: '', chiave: '' };
+    if (tipoPec && tipoPec !== 'posta-certificata') return null;   // le altre ricevute (accettazione, consegna) non richiedono nulla
+    /* deposito telematico */
+    const controlli = /esito\s+(?:dei\s+)?controlli\s+automatici/i.test(og), accett = /^\s*accettazione\s+(?:del\s+)?deposito/i.test(og) || /intervento\s+(?:della\s+)?cancelleria/i.test(og), rifiuto = /rifiut\w+\s+(?:del\s+)?deposito|deposito\s+rifiutat|deposito\s+non\s+accettat/i.test(og);
+    if (controlli || accett || rifiuto) {
+      const chiave = idDep(og);
+      const errore = rifiuto || /\b(?:FATAL|ERROR)\b/.test(t) || /deposito\s+(?:è\s+stato\s+|risulta\s+)?rifiutat|rifiuto\s+del\s+deposito|atto\s+rifiutat|non\s+(?:è\s+stato\s+)?accettat|non\s+può\s+essere\s+accettat|errore\s+(?:fatale|bloccante)|esito\s*:?\s*(?:negativo|KO)\b/i.test(t);
+      const avviso = /\bWARN(?:ING)?\b/.test(t) || /anomali[ae]\s+non\s+bloccant/i.test(t);
+      if (errore) return { tipo: 'deposito', esito: 'negativo', titolo: 'Deposito NON andato a buon fine: verificare e ripetere', priorita: 'urgente', categoria: 'deposito', giorni: 0, importo: '', chiave };
+      if (accett) return { tipo: 'deposito', esito: 'positivo', titolo: 'Deposito accettato dalla cancelleria', priorita: 'ordinaria', categoria: 'deposito', giorni: 0, importo: '', chiave };
+      if (avviso) return { tipo: 'deposito', esito: 'attenzione', titolo: 'Deposito con anomalie ai controlli automatici: verificare', priorita: 'importante', categoria: 'deposito', giorni: 0, importo: '', chiave };
+      return { tipo: 'deposito', esito: 'attesa', titolo: "Deposito inviato: controllare l'accettazione della cancelleria", priorita: 'ordinaria', categoria: 'deposito', giorni: 2, importo: '', chiave };
+    }
+    /* ufficio notifiche (UNEP) */
+    const unep = /\bu\.?\s?n\.?\s?e\.?\s?p\.?\b|ufficio\s+(?:unico\s+)?notific|ufficial[ei]\s+giudiziari/i.test(og + ' ' + corpo.slice(0, 1500)) || /unep|\bnep\./.test(mitt);
+    const paga = /richiesta\s+(?:di\s+)?(?:pagamento|integrazione)|sollecito\s+(?:di\s+)?integrazione|nessun\s+pagamento|provvedere\s+al\s+pagamento|invito\s+al\s+pagamento|avviso\s+di\s+pagamento|sollecito\s+(?:di\s+)?pagamento|importo\s+(?:da\s+(?:versare|pagare|corrispondere)|dovuto)|somma\s+da\s+(?:versare|pagare)|da\s+versare\b|integrazione\s+(?:del\s+)?(?:contributo|deposito|versamento|pagamento)|contributo\s+unificato\s+(?:non\s+|omesso|insufficient|da\s+integr)|omesso\s+(?:o\s+insufficiente\s+)?(?:pagamento|versamento)|recupero\s+(?:del\s+)?contributo|specifica\s+(?:delle\s+)?(?:spese|competenze)|conguaglio|diritti\s+(?:di\s+(?:copia|cancelleria|notifica)|da\s+(?:versare|pagare))|pago\s?PA/i;
+    if (unep) {
+      const imp = euro(t);
+      if (paga.test(t)) return { tipo: 'pagamento', esito: 'unep', titolo: `Pagamento richiesto dall'UNEP${imp ? ': € ' + imp : ''}`, priorita: 'importante', categoria: 'pagamento', giorni: 0, importo: imp, chiave: '' };
+      if (/(?:notific\w*|atto|richiesta)[^.\n]{0,60}(?:negativ|non\s+(?:eseguit|perfezionat|andat|riuscit|notificat)|omess|mancat)|(?:esito|relata)\s+negativ|irreperibil|sconosciut|trasferit|indirizzo\s+(?:errato|insufficiente|inesistente)|destinatario\s+decedut|restituzione\s+(?:dell['’]\s?atto|atti)\s+non\s+notificat/i.test(t))
+        return { tipo: 'unep', esito: 'negativo', titolo: 'Notifica UNEP NON eseguita: verificare e rinnovare', priorita: 'urgente', categoria: 'notifica', giorni: 0, importo: '', chiave: '' };
+      if (/(?:notific\w*|atto|richiesta)[^.\n]{0,60}(?:eseguit|perfezionat|evas|effettuat|positiv|andat\w+\s+a\s+buon\s+fine)|esito\s+positiv|relata\s+(?:di\s+notifica\s+)?(?:disponibile|allegat|positiv)|restituzione\s+(?:dell['’]\s?atto|atti|dell['’]\s?originale)|ritir\w+\s+(?:dell['’]\s?atto|degli\s+atti|atti)|atti?\s+(?:pront[oi]|disponibil[ei])/i.test(t))
+        return { tipo: 'unep', esito: 'positivo', titolo: "Notifica UNEP eseguita: ritirare l'atto e verificare la relata", priorita: 'importante', categoria: 'notifica', giorni: 0, importo: '', chiave: '' };
+      return { tipo: 'unep', esito: 'attenzione', titolo: "Comunicazione dell'UNEP: " + og.slice(0, 110), priorita: 'importante', categoria: 'notifica', giorni: 0, importo: '', chiave: '' };
+    }
+    /* richiesta di pagamento della cancelleria o di un altro ufficio giudiziario */
+    if (ufficio && paga.test(t) && !/ricevuta\s+(?:di\s+|del\s+)?(?:avvenuto\s+)?pagamento|pagamento[^.\n]{0,40}(?:eseguito|effettuato|andato\s+a\s+buon\s+fine|acquisito|riuscito)/i.test(t)) {
+      const imp = euro(t);
+      return { tipo: 'pagamento', esito: 'ufficio', titolo: `Pagamento richiesto dall'ufficio${imp ? ': € ' + imp : ''}`, priorita: 'importante', categoria: 'pagamento', giorni: 0, importo: imp, chiave: '' };
+    }
+    return null;
+  }
+  return { classifica };
+})();
 const PAROLE_LEGALI = /udienz|sentenza|decreto|ordinanza|provvediment|notific|citazione|ricorso|precetto|pignorament|comparsa|memoria|deposito|cancelleria|R\.?\s?G\.?|ruolo generale|fascicolo|procedimento/i;
 function analizza(m, fascicoli) {
   const testo = `${m.oggetto || ''}\n${m.testo || ''}`;
@@ -1686,7 +1748,8 @@ function analizza(m, fascicoli) {
   const tipoPec = m.pec ? String(m.pec.tipo || '').toLowerCase() : '';
   const ricevutaPec = !!tipoPec && tipoPec !== 'posta-certificata';
   const giudiziaria = /giustiziacert\.it|@giustizia\.it/.test(mitt);
-  const deposito = /esito\s+controlli\s+automatici|accettazione\s+(?:del\s+)?deposito|intervento\s+(?:della\s+)?cancelleria|ricevuta\s+di\s+(?:avvenuta\s+)?(?:accettazione|consegna)\s+(?:del\s+)?deposito/i.test(m.oggetto || '');
+  const sent = LXSENT.classifica(m);
+  const deposito = (!!sent && sent.tipo === 'deposito') || /esito\s+controlli\s+automatici|accettazione\s+(?:del\s+)?deposito|intervento\s+(?:della\s+)?cancelleria|ricevuta\s+di\s+(?:avvenuta\s+)?(?:accettazione|consegna)\s+(?:del\s+)?deposito/i.test(m.oggetto || '');
   const rg = estraiRg(testo), ufficio = estraiUfficio(testo, giudiziaria ? m.mittente : '');
   let fascicolo = null, comeTrovato = '';
   if (rg) {
@@ -1695,7 +1758,7 @@ function analizza(m, fascicoli) {
     if (c.length === 1) { fascicolo = c[0]; comeTrovato = 'numero di ruolo'; }
   }
   if (!fascicolo && !ricevutaPec) {
-    const hay = `${m.oggetto || ''} ${m.mittente || ''}`.toLowerCase();
+    const hay = `${m.oggetto || ''} ${m.mittente || ''}${sent ? ' ' + (sent.busta || '') + ' ' + String(m.testo || '').slice(0, 1500) : ''}`.toLowerCase();
     const c = fascicoli.filter(f => [f.cliente, f.controparte].some(n => n && n.trim().length >= 5 && hay.includes(n.trim().toLowerCase())));
     if (c.length === 1) { fascicolo = c[0]; comeTrovato = 'nome della parte'; }
   }
@@ -1714,7 +1777,7 @@ function analizza(m, fascicoli) {
   }
   const categoria = ricevutaPec ? 'ricevuta' : deposito ? 'deposito' : giudiziaria ? 'giudiziaria' : 'mail';
   const legale = categoria !== 'ricevuta' && (categoria === 'giudiziaria' || categoria === 'deposito' || (!!rg && (!!m.pec || !!ufficio || PAROLE_LEGALI.test(testo))));
-  return { categoria, rg, ufficio: ufficio && ufficio.nome, fascicolo, comeTrovato, proposta, legale, giudice: legale ? estraiGiudice(testo) : '', parti: legale ? estraiParti(testo) : ['', ''] };
+  return { sent, categoria, rg, ufficio: ufficio && ufficio.nome, fascicolo, comeTrovato, proposta, legale, giudice: legale ? estraiGiudice(testo) : '', parti: legale ? estraiParti(testo) : ['', ''] };
 }
 function parseStorico(testo, oggiIso) {
   const righe = [];
@@ -3328,7 +3391,7 @@ function rigaMsg(x) {
   const d = m.data ? new Date(m.data) : null, aperto = st.posta.aperti.has(id);
   const pieno = st.posta.pieni[id];
   const stato = t && t.stato === 'evento' ? '<span class="pill ok">evento registrato</span>' : t && t.stato === 'archiviata' ? '<span class="pill">archiviata</span>' : t && t.stato === 'agganciata' ? `<span class="pill ok">${t.creato ? 'fascicolo creato' : t.auto ? 'aggiornato in automatico' : 'agganciata'}</span>` : '';
-  const cat = { giudiziaria: 'Ufficio giudiziario', deposito: 'Esito deposito', ricevuta: 'Ricevuta PEC', mail: '' }[a.categoria];
+  const cat = a.sent ? ({ deposito: { positivo: 'Deposito accettato', negativo: 'Deposito NON riuscito', attenzione: 'Deposito con anomalie', attesa: 'Deposito inviato' }[a.sent.esito], unep: a.sent.esito === 'negativo' ? 'UNEP: notifica NON eseguita' : a.sent.esito === 'positivo' ? 'UNEP: notifica eseguita' : 'UNEP', pagamento: 'Richiesta di pagamento', pec: 'PEC NON consegnata' }[a.sent.tipo]) : { giudiziaria: 'Ufficio giudiziario', deposito: 'Esito deposito', ricevuta: 'Ricevuta PEC', mail: '' }[a.categoria];
   const lv = !t && (a.categoria === 'giudiziaria' || a.categoria === 'deposito') ? (x.fid ? 'lv-warn' : 'lv-crit') : '';
   const opzioni = st.fascicoli.filter(z => z.stato !== 'archiviato').sort((p, q) => String(p.cliente).localeCompare(q.cliente, 'it'))
     .map(z => `<option value="${z.id}" ${z.id === x.fid ? 'selected' : ''}>${esc(z.cliente || '—')} · RG ${esc(z.rg)} · ${esc(z.ufficio)}</option>`).join('');
@@ -13412,7 +13475,70 @@ st.auto = { aggiorna: true, crea: true };
 st.eliminati = []; st.eliminatiRg = []; st.eliminatiUid = [];
 const chiaveRg = f => `${String(f.ufficio || '').toLowerCase().replace(/\s+/g, ' ').trim()}|${String(f.rg || '').trim()}`;
 let autoInCorso = false, autoDiNuovo = false, autoTimer = null;
-function pianificaAuto() { clearTimeout(autoTimer); autoTimer = setTimeout(autoProcessa, 800); }
+function pianificaAuto() { clearTimeout(autoTimer); autoTimer = setTimeout(() => { Promise.resolve(autoProcessa()).catch(() => {}).then(() => new Promise(r => setTimeout(r, 600))).then(sentinellaPosta).then(registroPosta).catch(() => {}); }, 800); }
+/* ---------- sentinella: dalla posta nasce da solo un adempimento che resta in agenda finché non lo si spunta ---------- */
+let sentInCorso = false, sentPronta = false;
+/* rete di sicurezza: ogni comunicazione di un ufficio giudiziario che LexAgenda non ha saputo classificare né ha già messo in agenda come udienza diventa comunque un adempimento «da leggere» */
+const sentUfficio = x => x.a.categoria === 'giudiziaria' && !(x.t && x.t.eventoUdienza);
+const sentDi = x => x.a.sent || (sentUfficio(x) ? { tipo: 'ufficio', esito: 'leggere', titolo: "Comunicazione dell'ufficio da leggere: " + String(x.m.oggetto || '(senza oggetto)').replace(/^\s*POSTA\s+CERTIFICATA\s*:\s*/i, '').slice(0, 150), priorita: 'ordinaria', categoria: 'comunicazione', giorni: 0, importo: '', chiave: '' } : null);
+/* registro automatico: accanto al file dei dati dello studio resta l'elenco delle comunicazioni di uffici, UNEP e punto di accesso con ciò che ne è stato fatto */
+let registroUltimo = '';
+async function registroPosta() {
+  if (!canWrite || !db || st.posta.stato !== 'ok' || !sentPronta || !FS || !(FS.nome || FS.radice) || !mcp) return;
+  try {
+    const righe = messaggiPosta().filter(x => x.a.sent || x.a.categoria === 'giudiziaria' || x.a.categoria === 'deposito').slice(0, 400).map(x => {
+      const s = sentDi(x), ad = st.scadenze.find(z => z.sentId === x.id), f = x.fid ? fasc(x.fid) : null;
+      return { data: x.m.data || '', casella: x.m.casella || '', mittente: String(x.m.mittente || '').slice(0, 120), oggetto: String(x.m.oggetto || '').slice(0, 200),
+        riconosciuto: x.a.sent ? x.a.sent.tipo + '/' + x.a.sent.esito : (x.t && x.t.eventoUdienza ? 'udienza in agenda' : 'non classificato'), titolo: s ? s.titolo : '', priorita: s ? s.priorita : '',
+        fascicolo: f ? [f.cliente, f.controparte].filter(Boolean).join(' c. ') + (f.rg ? ' · RG ' + f.rg : '') : '', adempimento: ad ? ad.stato : (s ? 'non creato' : ''), inizio: String(x.m.testo || '').replace(/\s+/g, ' ').slice(0, 300) };
+    });
+    const corpo = JSON.stringify(righe); if (corpo === registroUltimo) return;
+    const aperti = st.scadenze.filter(z => z.sentId && z.stato === 'aperta').map(z => ({ titolo: z.titolo, data: z.data, priorita: z.priorita, fascicolo: z.fascicoloId ? ((fasc(z.fascicoloId) || {}).cliente || '') : '' }));
+    await mcp.callTool(SRV, 'salva_registro_posta', { testo: JSON.stringify({ app: 'LexAgenda', tipo: 'registro-posta', aggiornato: new Date().toISOString(), daFare: aperti, messaggi: righe }, null, 1), cartella: FS.nome, modo: FS.modo, ...(FS.radice ? { radice: FS.radice } : {}) }, { cache: false });
+    registroUltimo = corpo;
+  } catch (e) { /* programma non aggiornato o cartella non raggiungibile: riprova al prossimo giro */ }
+}
+async function sentinellaPosta() {
+  if (!canWrite || !db || !(st.ready.f && st.ready.p && st.ready.e && st.ready.a) || st.posta.stato !== 'ok' || !sentPronta || sentInCorso) return;
+  sentInCorso = true;
+  let nuovi = 0, urgenti = 0;
+  try {
+    const fatti = new Set(st.sentFatti || []), primaVolta = !st.sentAvviata;
+    const tutti = messaggiPosta().filter(x => sentDi(x)).reverse();   /* dal più vecchio */
+    const finali = new Set(tutti.filter(x => x.a.sent && x.a.sent.tipo === 'deposito' && x.a.sent.chiave && /positivo|negativo/.test(x.a.sent.esito)).map(x => x.a.sent.chiave));
+    const limite = isoLocale(new Date(Date.now() - 3 * 864e5));
+    for (const x of tutti) {
+      const s = sentDi(x), sid = 's' + x.id.slice(1) + 'n';
+      /* la comunicazione con il numero di ruolo di un fascicolo passa prima dall'aggiornamento automatico (che può mettere l'udienza in agenda) */
+      if (!x.a.sent && !x.t && st.auto.aggiorna && x.a.legale && x.a.fascicolo && x.a.comeTrovato === 'numero di ruolo' && !autoFatti.has(x.id)) continue;
+      if (fatti.has(x.id) || st.scadenze.some(z => z.id === sid || z.sentId === x.id)) continue;
+      const dataMsg = x.m.data ? isoLocale(new Date(x.m.data)) : oggi();
+      const quieto = s.esito === 'positivo' || s.esito === 'attesa' || s.esito === 'leggere';
+      let salta = (s.esito === 'attesa' && s.chiave && finali.has(s.chiave)) || (primaVolta && quieto && dataMsg < limite);
+      if (!salta) { const snap = await db.doc('scadenze/' + sid).get(); if (snap.exists) salta = true; }
+      if (!salta) {
+        const fid = x.fid || '', og = String(x.m.oggetto || '(senza oggetto)').slice(0, 220);
+        const d0 = new Date(dataMsg + 'T12:00:00'); d0.setDate(d0.getDate() + (s.giorni || 0));
+        const data = isoLocale(d0) < oggi() ? oggi() : isoLocale(d0);
+        await db.doc('scadenze/' + sid).set({ ...(fid ? { fascicoloId: fid, daAdempimenti: true } : { libero: true, fascicoloId: '' }), tipo: 'adempimento', titolo: s.titolo.slice(0, 200), data, ora: '', categoria: s.categoria, priorita: s.priorita,
+          nota: ['Dalla posta del ' + new Date(x.m.data || Date.now()).toLocaleDateString('it-IT') + ': ' + og, x.m.mittente ? 'da ' + String(x.m.mittente).slice(0, 120) : '', s.dettaglio ? 'Dettaglio: ' + s.dettaglio : '', x.m.casella ? 'casella ' + x.m.casella : '', !fid && x.a.rg ? 'RG ' + x.a.rg + (x.a.ufficio ? ' · ' + x.a.ufficio : '') : ''].filter(Boolean).join('\n'),
+          norma: '', stato: 'aperta', calcolo: ['creato da LexAgenda dalla posta'], provvisoria: false, comparizione: false, creato: new Date().toISOString(),
+          sentId: x.id, sentTipo: s.tipo, sentEsito: s.esito, sentChiave: s.chiave || '', origine: { casella: x.m.casella || '', messageId: x.m.messageId || '' } });
+        nuovi++; if (s.priorita === 'urgente') urgenti++;
+        if (fid) accodaAggiornamento(fid, s.titolo, [og, x.m.mittente ? 'da ' + String(x.m.mittente).slice(0, 120) : ''].filter(Boolean));
+        /* arrivato l'esito definitivo, il promemoria «controllare l'accettazione» dello stesso deposito è chiuso */
+        if (s.tipo === 'deposito' && s.chiave && /positivo|negativo/.test(s.esito))
+          for (const z of st.scadenze.filter(z => z.sentChiave === s.chiave && z.sentEsito === 'attesa' && z.stato === 'aperta')) { try { await db.doc('scadenze/' + z.id).update({ stato: 'fatta', chiusaIl: new Date().toISOString() }); } catch (e) {} }
+      }
+      fatti.add(x.id);
+    }
+    const elenco = [...fatti].slice(-900);
+    if (primaVolta || elenco.length !== (st.sentFatti || []).length) { st.sentFatti = elenco; st.sentAvviata = true; await db.doc('impostazioni/sentinella').set({ fatti: elenco, aggiornato: new Date().toISOString() }); }
+  } catch (e) { /* riprova al prossimo giro */ }
+  sentInCorso = false;
+  if (nuovi) toast(`Dalla posta: ${nuovi} adempiment${nuovi === 1 ? 'o messo' : 'i messi'} in agenda${urgenti ? ` · ${urgenti} urgent${urgenti === 1 ? 'e' : 'i'}` : ''}`);
+}
+
 const autoFatti = new Set();
 /* Una comunicazione di cancelleria che fissa o rinvia un'udienza futura la mette in agenda da sola (annullabile con «Scollega»). */
 /* ---------- niente doppioni: una sola scadenza per lo stesso fascicolo, tipo, data e titolo ---------- */
@@ -14926,6 +15052,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal
   setInterval(() => controllaAggiornamenti(false), 20 * 60e3);
   db.collection('mediazioni').onSnapshot(snap => { st.mediazioni = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {});
   db.collection('atti').onSnapshot(snap => { st.atti = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {});
+  db.doc('impostazioni/sentinella').onSnapshot(snap => { const d = snap.exists ? snap.data() : {}; st.sentFatti = d.fatti || []; st.sentAvviata = snap.exists; if (!sentPronta) { sentPronta = true; pianificaAuto(); } }, () => {});
   db.doc('impostazioni/eliminati').onSnapshot(snap => { const d = snap.exists ? snap.data() : {}; st.eliminati = d.ids || []; st.eliminatiRg = d.chiavi || []; st.eliminatiUid = d.uidPda || []; if (st.fascicoliRaw) { st.fascicoli = st.fascicoliRaw.filter(f => !st.eliminati.includes(f.id)); render(); } }, () => {});
   db.collection('modelli').onSnapshot(snap => { st.modelli = snap.docs.map(d => ({ id: d.id, ...d.data() })); MOD_CACHE.clear(); registraModelli(); render(); }, () => {});
   db.collection('anticipazioni').onSnapshot(snap => { st.anticipazioni = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {});
